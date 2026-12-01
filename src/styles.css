@@ -1003,6 +1003,7 @@ button { border: 0; }
 .practice-summary strong { color: var(--field-ink); font-size: 19px; }
 .stats-page :is(.insight-guide, .insight-empty) { margin: 0; color: var(--field-hint); font-size: 12px; line-height: 1.6; }
 .insight-empty.stats-surface { padding: 14px; }
+.stats-filters + .stats-surface { margin-block-start: 16px; }
 .stats-trend { display: grid; gap: 13px; padding: 15px; }
 .stats-chart-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; color: var(--field-hint); font-size: 12px; overflow-wrap: anywhere; }
 .stats-chart-heading strong { color: var(--field-ink); font-weight: 650; }
