@@ -22,6 +22,7 @@ export function googleErrorMessage(error: unknown): MessageKey {
   if (!(error instanceof ApiError)) return 'google.failed';
   switch (error.code) {
     case 'GOOGLE_RESTART': return 'google.restart';
+    case 'GOOGLE_CLIENT_MISMATCH': return 'google.deviceSetup';
     case 'GOOGLE_LINK_PASSWORD': return 'errors.password';
     case 'GOOGLE_ACCOUNT_CONFLICT': return 'google.conflict';
     case 'GOOGLE_ACCOUNT_NOT_FOUND': return 'google.notFound';

@@ -26,7 +26,22 @@ export function NativeGoogleSignInButton({ onCredential, purpose = 'login', disa
       const credential = await nativeGoogleSignIn(challenge.clientId, challenge.nonce, controller.signal);
       if (!controller.signal.aborted) await onCredential({ credential, nonce: challenge.nonce });
     } catch (reason) {
-      if (!controller.signal.aborted && !(reason instanceof NativeSignInError && reason.code === 'CANCELED')) {
+      if (controller.signal.aborted) return;
+      if (reason instanceof NativeSignInError) {
+        switch (reason.code) {
+          case 'CANCELED':
+            setError('google.notCompleted');
+            break;
+          case 'CLIENT_CONFIGURATION':
+            setError('google.deviceSetup');
+            break;
+          case 'TIMEOUT':
+            setError('google.responseTimeout');
+            break;
+          default:
+            setError('google.failed');
+        }
+      } else {
         setError(googleErrorMessage(reason));
       }
     } finally {
