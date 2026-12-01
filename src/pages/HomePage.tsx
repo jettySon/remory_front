@@ -33,6 +33,7 @@ function WeekRow({ activity }: { activity?: DailyCounts }) {
 export function HomePage({
   decks,
   cards,
+  newCardIds,
   activity,
   openDeck,
   go,
@@ -42,6 +43,7 @@ export function HomePage({
 }: {
   decks: Deck[];
   cards: StudyCard[];
+  newCardIds: ReadonlySet<string>;
   activity?: DailyCounts;
   openDeck: (id: string) => void;
   go: (p: Page) => void;
@@ -50,7 +52,9 @@ export function HomePage({
   onCreate: () => void;
 }) {
   const { t } = useLanguage();
-  const due = cards.filter(isDue).length;
+  const dueCards = cards.filter(isDue);
+  const hasDueCards = dueCards.length > 0;
+  const hasNewCards = dueCards.some((card) => newCardIds.has(card.id));
   const completed = activity?.[today()]?.total ?? 0;
   const hasCards = cards.length > 0;
   const actionLabel = hasCards ? t('review.free') : decks.length ? t('cards.addFirst') : t('decks.create');
@@ -68,11 +72,11 @@ export function HomePage({
         <div className="hero-content">
           <div>
             <h1 id="home-hero-title" lang={hasCards ? undefined : 'en'}>
-              {hasCards ? t('home.todayReview') : <>Little by <span>little.</span></>}
+              {hasCards ? t(hasNewCards ? 'home.todayStudy' : 'home.todayReview') : <>Little by <span>little.</span></>}
             </h1>
             <p>
-              {due > 0
-                ? t('home.reviewHint')
+              {hasDueCards
+                ? t(hasNewCards ? 'home.studyHint' : 'home.reviewHint')
                 : hasCards
                   ? t('home.noScheduled')
                   : t('home.firstHint')}
@@ -81,9 +85,9 @@ export function HomePage({
           <button
             className="hero-action"
             type="button"
-            onClick={due > 0 ? () => startReview() : hasCards ? onFreeReview : onCreate}
+            onClick={hasDueCards ? () => startReview() : hasCards ? onFreeReview : onCreate}
           >
-            {due > 0 ? t('home.reviewAction') : actionLabel}
+            {hasDueCards ? t(hasNewCards ? 'review.studyAction' : 'home.reviewAction') : actionLabel}
           </button>
         </div>
       </section>

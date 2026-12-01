@@ -27,6 +27,7 @@ export function ReviewPage({
   restart,
   onCalendar,
   mode,
+  hasNewCards,
   onStats,
   onFreeReview,
   emptyAction,
@@ -49,6 +50,7 @@ export function ReviewPage({
   restart: () => void;
   onCalendar: () => void;
   mode: ReviewMode;
+  hasNewCards: boolean;
   onStats: () => void;
   onFreeReview: () => void;
   emptyAction?: { label: string; onClick: () => void };
@@ -68,13 +70,14 @@ export function ReviewPage({
     setAnswerEntry('revealed');
     flip();
   }
-  const title = t(`review.${mode}`);
+  const title = t(hasNewCards ? 'review.study' : `review.${mode}`);
   if (finished)
     return (
       <ReviewCompletion
         deckTitle={deckTitle}
         total={total}
         mode={mode}
+        hasNewCards={hasNewCards}
         missedCount={missedCount}
         saving={saving}
         onMissedPractice={onMissedPractice}
@@ -159,7 +162,7 @@ export function ReviewPage({
           )}
         </div>
         <span className="flashcard-bottom">
-          <CardReviewHistory review={lastReview} />
+          {(lastReview || current.repetitions === 0) && <CardReviewHistory review={lastReview} />}
         </span>
       </button>
       {choices.length > 0 && (

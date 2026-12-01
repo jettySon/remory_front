@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); rememberSession(null); node.remove(); });
 async function render(token?: string, logs: ReviewLog[] = []) {
   await act(async () => root.render(<LanguageProvider><DeckDetailPage deck={deck} cards={cards}
-    logs={logs} activityVersion={0} token={token} saving={false}
+    newCardIds={new Set()} logs={logs} activityVersion={0} token={token} saving={false}
     back={vi.fn()} onAdd={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onEditDeck={vi.fn()}
     onDeleteDeck={vi.fn()} onStudy={vi.fn()} onFreeReview={vi.fn()} /></LanguageProvider>));
 }

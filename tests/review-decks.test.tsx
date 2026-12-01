@@ -28,6 +28,7 @@ const record = vi.fn();
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  vi.spyOn(Math, 'random').mockReturnValue(0.99);
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
   localStorage.clear(); sessionStorage.clear();
   data = { decks: [...decks], cards: [...allCards] };
@@ -38,7 +39,11 @@ beforeEach(() => {
     restoring: false, restoreError: false, syncError: '', guestPending: false }));
   node = document.createElement('div'); document.body.append(node); root = createRoot(node);
 });
-afterEach(async () => { await act(async () => root.unmount()); node.remove(); });
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.mocked(Math.random).mockRestore();
+  node.remove();
+});
 
 async function render() { await act(async () => root.render(<LanguageProvider><App /></LanguageProvider>)); }
 function byText(text: string) {
@@ -144,6 +149,62 @@ describe('optional typed answers', () => {
 });
 
 describe('deck-scoped review', () => {
+  it('opens deck creation from the plus button and keeps card creation in deck detail', async () => {
+    await render();
+    const addButton = node.querySelector('.floating-add')!;
+    expect(addButton.getAttribute('aria-label')).toBe('새 덱 만들기');
+    await click(addButton);
+    expect(node.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('새 덱 만들기');
+    await click(node.querySelector('.modal-head button'));
+
+    await click([...node.querySelectorAll('.deck-tile')].find((button) => button.textContent?.includes('Development')));
+    await click(node.querySelector('.soft-create'));
+    expect(node.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('카드 추가');
+    expect(node.querySelector('[role="dialog"] .select-trigger')?.textContent).toContain('Development');
+  });
+
+  it('labels due cards with no study history as study from home through completion', async () => {
+    data.cards = [
+      card('language-due', 'a'),
+      { ...card('new-card', 'b'), repetitions: 0 },
+      { ...card('code-one', 'b'), repetitions: 0 },
+      card('future-card', 'b', false),
+    ];
+    await render();
+    await click([...node.querySelectorAll('.deck-tile')].find((button) => button.textContent?.includes('Development')));
+    expect(node.querySelector('.detail-foot button')?.textContent?.trim()).toBe('학습하기');
+    await click(byText('홈'));
+
+    const action = node.querySelector('.hero-action')!;
+    expect(node.querySelector('#home-hero-title')?.textContent).toBe('오늘의 학습');
+    expect(action.textContent).toBe('학습하기');
+    await click(action);
+    expect(node.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('학습할 덱');
+    expect([...node.querySelectorAll('.review-deck-option')].slice(0, 2).map((option) => option.getAttribute('aria-label')))
+      .toEqual(['Language 복습하기, 복습할 카드 1장', 'Development 학습하기, 학습할 카드 2장']);
+    await chooseDeck('Development');
+    expect(node.querySelector('.review-top h1')?.textContent).toBe('카드 학습');
+    expect(node.querySelector('.card-review-history')?.textContent).toBe('첫 학습');
+    record.mockImplementationOnce(async () => {
+      data.cards = data.cards.map((item) => item.id === 'new-card' ? { ...item, repetitions: 1 } : item);
+      return true;
+    });
+    await rememberCurrent();
+    expect(node.querySelector('.card-review-history')?.textContent).toContain(' · 어려움');
+    await rememberCurrent();
+    expect(record.mock.calls.map(([id, , mode]) => [id, mode])).toEqual([
+      ['new-card', 'scheduled'], ['code-one', 'scheduled'],
+    ]);
+    expect(node.querySelector('.completion h1')?.textContent).toBe('학습을 마쳤어요!');
+    expect(node.querySelector('.completion-reward')?.textContent).toBe('카드 2장 학습 완료');
+  });
+
+  it('recognizes prior practice even when a card has no scheduled reviews', async () => {
+    data.cards = [{ ...card('code-one', 'b'), repetitions: 0 }];
+    await render();
+    expect(node.querySelector('.hero-action')?.textContent).toBe('복습하기');
+  });
+
   it('opens the deck picker from a reminder even when only one deck exists', async () => {
     data = { decks: [decks[0]], cards: allCards.filter((item) => item.deckId === 'a') };
     window.history.replaceState(null, '', '/?review=scheduled');
@@ -183,7 +244,7 @@ describe('deck-scoped review', () => {
     expect(node.querySelector('.flashcard')?.nextElementSibling).toBe(node.querySelector('.rating-section'));
     await click([...node.querySelectorAll('.rating')].find((button) => button.textContent?.includes('보통')));
     expect(node.querySelector('.flashcard-content h2')?.textContent).toBe('code-two');
-    expect(node.querySelector('.flashcard .card-review-history')?.textContent).toBe('첫 학습');
+    expect(node.querySelector('.flashcard .card-review-history')).toBeNull();
     await rememberCurrent();
     expect(record.mock.calls.map(([id, rating, mode, , firstRecall]) => ({ id, rating, mode, firstRecall }))).toEqual([
       { id: 'code-one', rating: 'good', mode: 'scheduled', firstRecall: 'self_recalled' },
@@ -340,7 +401,7 @@ describe('deck-scoped review', () => {
 
   it('never broadens an empty or unknown deck ID into all decks', async () => {
     let state!: ReturnType<typeof useReviewSession>;
-    function Probe() { state = useReviewSession(allCards, record); return null; }
+    function Probe() { state = useReviewSession(allCards, record, new Set()); return null; }
     await act(async () => root.render(<Probe />));
     await act(async () => state.start('a'));
     expect(state.total).toBe(1);
@@ -348,5 +409,35 @@ describe('deck-scoped review', () => {
     expect(state.total).toBe(0); expect(state.current).toBeUndefined();
     await act(async () => state.start(''));
     expect(state.total).toBe(0);
+  });
+
+  it.each([
+    { mode: 'scheduled', expected: ['first-due', 'second-due'] },
+    { mode: 'free', expected: ['first-due', 'second-due', 'later'] },
+    { mode: 'focus', expected: ['first-due', 'second-due'] },
+  ] as const)('shuffles the $mode queue once and preserves its card scope', async ({ mode, expected }) => {
+    vi.mocked(Math.random).mockReturnValue(0);
+    const library = [card('first-due', 'a'), card('second-due', 'a'), card('later', 'a', false), card('other-deck', 'b')];
+    const focusIds = ['first-due', 'second-due', 'missing'];
+    let state!: ReturnType<typeof useReviewSession>;
+    function Probe() { state = useReviewSession(library, record, new Set()); return null; }
+    await act(async () => root.render(<Probe />));
+    await act(async () => {
+      if (mode === 'scheduled') state.start('a');
+      else if (mode === 'free') state.startFree('a');
+      else state.startPractice(focusIds);
+    });
+    const shuffled = [...expected.slice(1), expected[0]];
+    expect(state.total).toBe(shuffled.length);
+    vi.mocked(Math.random).mockReturnValue(0.99);
+    for (const id of shuffled) {
+      expect(state.current?.id).toBe(id);
+      await act(async () => state.flip());
+      await act(async () => { await state.rate('good'); });
+    }
+
+    expect(state.finished).toBe(true);
+    expect(library.map(({ id }) => id)).toEqual(['first-due', 'second-due', 'later', 'other-deck']);
+    expect(focusIds).toEqual(['first-due', 'second-due', 'missing']);
   });
 });

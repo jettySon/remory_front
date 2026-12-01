@@ -15,6 +15,7 @@ import type { Deck, ReviewLog, StudyCard } from '../types';
 export function DeckDetailPage({
   deck,
   cards,
+  newCardIds,
   logs,
   token,
   activityVersion,
@@ -30,6 +31,7 @@ export function DeckDetailPage({
 }: {
   deck: Deck;
   cards: StudyCard[];
+  newCardIds: ReadonlySet<string>;
   logs: ReviewLog[];
   token?: string;
   activityVersion: number;
@@ -55,6 +57,7 @@ export function DeckDetailPage({
   const filtered = filterCards(cards, filters, missed);
   const waiting = filters.status === 'missed' && token && (remote.loading || remote.failed);
   const indices = new Map(cards.map((card, index) => [card.id, index + 1]));
+  const hasNewCards = cards.some((card) => newCardIds.has(card.id) && isDue(card));
   return (
     <div className="page">
       <div className="deck-detail-toolbar">
@@ -81,7 +84,7 @@ export function DeckDetailPage({
         <div className="detail-foot">
           <span>{t('common.cards', { count: cards.length })}</span>
           <button onClick={onStudy}>
-            {t('review.start')} <ArrowRight size={17} />
+            {t(hasNewCards ? 'review.studyAction' : 'review.start')} <ArrowRight size={17} />
           </button>
         </div>
       </div>
@@ -128,7 +131,7 @@ export function DeckDetailPage({
                       {Boolean(card.choices?.length) && <small>{t('review.choices')} · {card.choices?.join(' · ')}</small>}
                       <small>
                         {isDue(card) ? (
-                          t('review.dueNow')
+                          t(newCardIds.has(card.id) ? 'review.readyToStudy' : 'review.dueNow')
                         ) : (
                           <>
                             {t('review.next')} ·{' '}

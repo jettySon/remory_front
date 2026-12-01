@@ -5,10 +5,12 @@ import type { FirstRecall, Rating, ReviewMode, StudyCard } from '../types';
 export function useReviewSession(
   cards: StudyCard[],
   recordReview: (cardId: string, rating: Rating, mode: ReviewMode, id: string, firstRecall?: FirstRecall) => Promise<boolean>,
+  newCardIds: ReadonlySet<string>,
 ) {
   const [sessionId, setSessionId] = useState(0);
   const [queue, setQueue] = useState<string[]>([]);
   const [mode, setMode] = useState<ReviewMode>('scheduled');
+  const [hasNewCards, setHasNewCards] = useState(false);
   const [deckId, setDeckId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -24,12 +26,19 @@ export function useReviewSession(
     return missedCardIds.filter((id) => available.has(id));
   }, [cards, finished, missedCardIds, mode]);
 
-  function startQueue(ids: string[], nextMode: ReviewMode, selectedDeckId: string | null) {
+  function startQueue(ids: string[], nextMode: ReviewMode, selectedDeckId: string | null, includesNewCards = false) {
+    // 세션 시작 시 순서만 섞어 평가 중에는 현재 카드와 진행 순서가 바뀌지 않게 한다.
+    const shuffled = [...ids];
+    for (let index = shuffled.length - 1; index > 0; index--) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+    }
     setSessionId((previous) => previous + 1);
     firstChoiceRecall.current = undefined;
     reviewAttempt.current = null;
-    setQueue(ids);
+    setQueue(shuffled);
     setMode(nextMode);
+    setHasNewCards(includesNewCards);
     setDeckId(selectedDeckId);
     setProgress(0);
     setFlipped(false);
@@ -44,6 +53,7 @@ export function useReviewSession(
       due.map((card) => card.id),
       'scheduled',
       deckId || null,
+      due.some((card) => newCardIds.has(card.id)),
     );
   }
 
@@ -112,6 +122,7 @@ export function useReviewSession(
     flipped,
     finished,
     mode,
+    hasNewCards,
     deckId,
     start,
     startPractice,

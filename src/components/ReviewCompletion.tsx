@@ -8,6 +8,7 @@ type Props = {
   total: number;
   missedCount: number;
   mode: ReviewMode;
+  hasNewCards: boolean;
   saving: boolean;
   onMissedPractice: () => void;
   onCalendar: () => void;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 export function ReviewCompletion({
-  deckTitle, total, missedCount, mode, saving, onMissedPractice, onCalendar, onRemaining, onStats, onFreeReview,
+  deckTitle, total, missedCount, mode, hasNewCards, saving, onMissedPractice, onCalendar, onRemaining, onStats, onFreeReview,
 }: Props) {
   const { t } = useLanguage();
   const canRetry = mode === 'scheduled' && missedCount > 0;
@@ -26,7 +27,7 @@ export function ReviewCompletion({
     : { label: t('review.openCalendar'), icon: CalendarDays, run: onCalendar };
   const shortcuts = {
     scheduled: [
-      { label: t('review.checkRemaining'), icon: Layers3, run: onRemaining },
+      { label: t(hasNewCards ? 'review.remainingStudy' : 'review.checkRemaining'), icon: Layers3, run: onRemaining },
       { label: t('review.free'), icon: Repeat2, run: onFreeReview },
     ],
     focus: [{ label: t('stats.title'), icon: ChartNoAxesColumn, run: onStats }],
@@ -43,10 +44,10 @@ export function ReviewCompletion({
         <Mascot />
       </div>
       {deckTitle && <p className="review-deck-name">{deckTitle}</p>}
-      <h1>{t(`review.completed.${mode}`)}</h1>
+      <h1>{t(hasNewCards ? 'review.completed.study' : `review.completed.${mode}`)}</h1>
       <div className="completion-reward">
         <Flower2 size={19} aria-hidden="true" />
-        <span>{t('review.completedCount', { count: total })}</span>
+        <span>{t(hasNewCards ? 'review.studiedCount' : 'review.completedCount', { count: total })}</span>
         <Sparkles size={15} aria-hidden="true" />
       </div>
       <div className="completion-actions">

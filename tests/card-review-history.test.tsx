@@ -78,7 +78,7 @@ describe('last study shown on a card', () => {
 
   it.each([
     ['ko', '첫 학습', '3일 전 학습', '어려움'],
-    ['en', 'First review', 'Studied 3 days ago', 'Hard'],
+    ['en', 'First study', 'Studied 3 days ago', 'Hard'],
     ['ja', '初めての学習', '3日前に学習', '難しい'],
     ['zh-CN', '首次学习', '3天前学习', '困难'],
   ] as const)('shows a short study note in %s', async (locale, first, when, rating) => {

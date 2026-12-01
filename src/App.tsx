@@ -63,8 +63,14 @@ export default function App() {
   const settingsTrigger = useRef<HTMLButtonElement>(null);
 
   const study = useStudyData();
-  const { decks, cards, studyLogs, account, token, saving, activityVersion } = study;
+  const { decks, cards, studyLogs, lastReviewByCard, account, token, saving, activityVersion } = study;
   const { restoring, restoreError } = study;
+  const newCardIds = useMemo(
+    () => new Set(cards
+      .filter((card) => card.repetitions === 0 && !lastReviewByCard.has(card.id))
+      .map((card) => card.id)),
+    [cards, lastReviewByCard],
+  );
   const nextDueAt = useMemo(() => {
     if (!isAndroidApp()) return null;
     let earliest = Infinity;
@@ -74,7 +80,7 @@ export default function App() {
     }
     return Number.isFinite(earliest) ? earliest : null;
   }, [cards]);
-  const review = useReviewSession(cards, study.recordReview);
+  const review = useReviewSession(cards, study.recordReview, newCardIds);
   const date = new Date();
   const weekStart = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 6);
   const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
@@ -193,6 +199,10 @@ export default function App() {
 
   function openEditor() {
     setModal(decks.length ? 'card' : 'deck');
+  }
+
+  function openDeckEditor() {
+    setModal('deck');
   }
 
   function closeEditor() {
@@ -363,6 +373,7 @@ export default function App() {
                 <HomePage
                   decks={decks}
                   cards={cards}
+                  newCardIds={newCardIds}
                   activity={activity}
                   openDeck={openDeck}
                   go={navigate}
@@ -372,7 +383,7 @@ export default function App() {
                 />
               )}
               {page === 'decks' && (
-                <DecksPage decks={decks} cards={cards} onOpen={openDeck} onCreate={() => setModal('deck')} />
+                <DecksPage decks={decks} cards={cards} onOpen={openDeck} onCreate={openDeckEditor} />
               )}
               {page === 'deck-detail' && selectedDeck && (
                 <DeckDetailPage
@@ -385,6 +396,7 @@ export default function App() {
                   onEditDeck={() => setModal({ type: 'edit-deck', deckId: selectedDeck.id })}
                   onDeleteDeck={() => setModal({ type: 'delete-deck', deckId: selectedDeck.id })}
                   cards={selectedCards}
+                  newCardIds={newCardIds}
                   back={() => navigate('decks')}
                   onAdd={() => setModal('card')}
                   onEdit={(cardId) => setModal({ type: 'edit-card', cardId })}
@@ -397,7 +409,7 @@ export default function App() {
                 <ReviewPage
                   key={`${review.sessionId}-${review.current?.id ?? 'empty'}`}
                   current={review.current}
-                  lastReview={review.current ? study.lastReviewByCard.get(review.current.id) : undefined}
+                  lastReview={review.current ? lastReviewByCard.get(review.current.id) : undefined}
                   theme={reviewDeck?.theme}
                   deckTitle={reviewDeck?.title}
                   progress={review.progress}
@@ -413,6 +425,7 @@ export default function App() {
                   saving={saving}
                   restart={() => startReview()}
                   mode={review.mode}
+                  hasNewCards={review.hasNewCards}
                   onStats={() => navigate('stats')}
                   onFreeReview={chooseFreeReviewDeck}
                   emptyAction={
@@ -457,8 +470,8 @@ export default function App() {
         <button
           className="floating-add"
           disabled={saving}
-          onClick={openEditor}
-          aria-label={decks.length ? t('cards.add') : t('decks.new')}
+          onClick={openDeckEditor}
+          aria-label={t('decks.new')}
         >
           <Plus size={23} />
         </button>
@@ -472,8 +485,8 @@ export default function App() {
           ))}
         >
           {modal === 'scheduled-review' && (
-            <ScheduledReviewModal decks={decks} cards={cards} saving={saving} onStart={startReview}
-              onClose={closeEditor} />
+            <ScheduledReviewModal decks={decks} cards={cards} newCardIds={newCardIds}
+              saving={saving} onStart={startReview} onClose={closeEditor} />
           )}
           {modal === 'free-review' && (
             <FreeReviewModal
