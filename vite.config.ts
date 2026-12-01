@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { LaunchSplash } from './src/components/LaunchSplash';
 import { PrivacyDocument } from './src/privacy/PrivacyDocument';
 import { privacyCopies } from './src/privacy/content';
 import { privacyConfig } from './src/privacy/config';
@@ -14,12 +15,14 @@ export default defineConfig(({ mode }) => ({
   build: { rollupOptions: { input: ['index.html', 'account-deletion/index.html', 'password-reset/index.html', 'privacy/index.html'] } },
   plugins: [
     {
-      name: 'remory-public-privacy',
+      name: 'remory-static-content',
       transformIndexHtml: {
         order: 'pre',
-        handler: (html) => html.replace('<!--privacy-content-->', renderToStaticMarkup(
-          createElement(PrivacyDocument, { copy: privacyCopies.ko, config: privacyConfig }),
-        )),
+        handler: (html) => html
+          .replace('<!--launch-splash-->', () => renderToStaticMarkup(createElement(LaunchSplash)))
+          .replace('<!--privacy-content-->', () => renderToStaticMarkup(
+            createElement(PrivacyDocument, { copy: privacyCopies.ko, config: privacyConfig }),
+          )),
       },
     },
     react(),

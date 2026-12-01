@@ -16,6 +16,7 @@ import { ScheduledReviewModal } from './components/dialogs/ScheduledReviewModal'
 import { FreeReviewModal } from './components/dialogs/FreeReviewModal';
 import { SettingsModal } from './components/dialogs/SettingsModal';
 import { AccountDeletionForm } from './components/AccountDeletionForm';
+import { LaunchSplash } from './components/LaunchSplash';
 import { Modal, ModalLayer } from './components/Modal';
 import { useReviewSession } from './hooks/useReviewSession';
 import { useStoredState } from './hooks/useStoredState';
@@ -313,6 +314,8 @@ export default function App() {
     accountTrigger.current?.focus();
   }
 
+  if (restoring) return <LaunchSplash theme={theme} label={t('account.restoring')} />;
+
   return (
     <div className="site-background" data-theme={theme}>
       <div className="desktop-decoration">
@@ -333,21 +336,15 @@ export default function App() {
         </div>
       </div>
       <main className="phone-shell">
-        {study.restoring || study.restoreError ? (
+        {restoreError ? (
           <section className="page account-restore" aria-label={t('account.restore')}>
-            {study.restoring ? (
-              <p role="status">{t('account.restoring')}</p>
-            ) : (
-              <>
-                <p role="alert">{t('account.restoreFailed')}</p>
-                <button className="big-primary" onClick={study.retryRestore}>
-                  {t('account.reconnect')}
-                </button>
-                <button className="plain-link" onClick={study.continueAsGuest}>
-                  {t('account.continueGuest')}
-                </button>
-              </>
-            )}
+            <p role="alert">{t('account.restoreFailed')}</p>
+            <button className="big-primary" onClick={study.retryRestore}>
+              {t('account.reconnect')}
+            </button>
+            <button className="plain-link" onClick={study.continueAsGuest}>
+              {t('account.continueGuest')}
+            </button>
           </section>
         ) : (
           <>
@@ -456,7 +453,7 @@ export default function App() {
           </>
         )}
       </main>
-      {!study.restoring && !study.restoreError && page !== 'calendar' && page !== 'stats' && page !== 'review' && (
+      {!restoreError && page !== 'calendar' && page !== 'stats' && page !== 'review' && (
         <button
           className="floating-add"
           disabled={saving}

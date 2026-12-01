@@ -33,6 +33,7 @@ import type { CardContent, CardDraft, Deck, DeckContent, FirstRecall, Rating, Re
 
 type Connection = { session: Session; library: StudyLibrary };
 type StudyUpdate = (data: StudyData) => StudyData;
+const RESTORE_TIMEOUT_MS = 15_000;
 
 class MissingStudyItem extends Error {
   constructor(readonly messageKey: MessageKey) {
@@ -110,6 +111,12 @@ export function useStudyData() {
     restoreController.current = controller;
     setRestoring(true);
     setRestoreError(false);
+    const timeout = window.setTimeout(() => {
+      if (restoreController.current !== controller) return;
+      controller.abort();
+      setRestoreError(true);
+      setRestoring(false);
+    }, RESTORE_TIMEOUT_MS);
     void (async () => {
       try {
         const saved = await restoreSession();
@@ -129,13 +136,18 @@ export function useStudyData() {
           setSyncError('errors.sessionExpired');
         } else if (hasSavedAccount()) setRestoreError(true);
       } finally {
+        window.clearTimeout(timeout);
         if (restoreController.current === controller) {
           restoreController.current = null;
           if (!controller.signal.aborted) setRestoring(false);
         }
       }
     })();
-    return () => { controller.abort(); if (restoreController.current === controller) restoreController.current = null; };
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+      if (restoreController.current === controller) restoreController.current = null;
+    };
   }, [restoreAttempt]);
 
   useEffect(() => {

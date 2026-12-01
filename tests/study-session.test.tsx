@@ -1,6 +1,7 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../src/App';
 import { LanguageProvider } from '../src/i18n/LanguageProvider';
 import { useStudyData } from '../src/hooks/useStudyData';
 import { rememberSession, readSession, refreshSession } from '../src/api/session';
@@ -37,6 +38,48 @@ beforeEach(()=>{
 afterEach(async()=>{await act(async()=>root.unmount());rememberSession(null);node.remove();});
 
 describe('study data with persistent sessions',()=>{
+  it('shows the themed splash until the saved library is ready, then opens the home screen',async()=>{
+    localStorage.setItem('remory-theme', JSON.stringify('dark'));
+    const defaultFetch = vi.mocked(fetch).getMockImplementation()!;
+    let finishStudy!: (response: Response) => void;
+    vi.mocked(fetch).mockImplementation((path, options) => {
+      if (String(path).endsWith('/study')) return new Promise(resolve => { finishStudy = resolve; });
+      if (String(path).includes('/study/activity')) return Promise.resolve(json({}));
+      return defaultFetch(path, options);
+    });
+    await render(<App />);
+    expect(node.querySelector('.launch-splash')?.getAttribute('data-splash-theme')).toBe('dark');
+    expect(node.textContent).not.toContain('학습 기록을 불러오는 중');
+    expect(node.querySelector('.app-header')).toBeNull();
+
+    await act(async () => finishStudy(json({ decks: [deck()], cards: [] })));
+    expect(node.querySelector('.launch-splash')).toBeNull();
+    expect(node.querySelector('.app-header')).not.toBeNull();
+  });
+
+  it('shows recovery actions when startup cannot finish within the loading timeout',async()=>{
+    vi.useFakeTimers();
+    try {
+      const defaultFetch = vi.mocked(fetch).getMockImplementation()!;
+      let studySignal: AbortSignal | null | undefined;
+      vi.mocked(fetch).mockImplementation((path, options) => {
+        if (!String(path).endsWith('/study')) return defaultFetch(path, options);
+        studySignal = options?.signal;
+        return new Promise((_, reject) => studySignal?.addEventListener('abort', () => reject(studySignal?.reason), { once: true }));
+      });
+      await render(<App />);
+      expect(node.querySelector('.launch-splash')).not.toBeNull();
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(studySignal?.aborted).toBe(true);
+      expect(node.querySelector('.launch-splash')).toBeNull();
+      expect(node.querySelector('.account-restore [role="alert"]')).not.toBeNull();
+      expect(node.querySelectorAll('.account-restore button')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('restores account and library after startup without importing guest data',async()=>{
     await render();
     expect(state.restoring).toBe(false);

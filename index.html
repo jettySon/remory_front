@@ -6,9 +6,14 @@
   <meta name="theme-color" content="#fffafc" />
   <meta name="description" content="작은 기억이 꽃이 되는 곳. 나만의 망각곡선 학습 앱 Remory." />
   <title>Remory — 기억이 피어나는 곳</title>
+  <script>
+    try {
+      if (localStorage.getItem('remory-theme') === '"dark"') document.documentElement.dataset.launchTheme = 'dark';
+    } catch { /* Storage can be unavailable before the app mounts. */ }
+  </script>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root"><!--launch-splash--></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
