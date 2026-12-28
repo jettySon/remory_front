@@ -282,12 +282,13 @@ export default function App() {
     setNotice(['decks.deleted']);
   }
 
-  async function addCards(deckId: string, drafts: CardDraft[]) {
-    if (!(await study.createCards(deckId, drafts))) return;
-    setModal(null);
+  async function addCards(deckId: string, drafts: CardDraft[], keepOpen: boolean) {
+    if (!(await study.createCards(deckId, drafts))) return false;
+    if (!keepOpen) setModal(null);
     setOpenDeckId(deckId);
     setPage('deck-detail');
-    setNotice(['cards.added', { count: drafts.length }]);
+    if (!keepOpen) setNotice(['cards.added', { count: drafts.length }]);
+    return true;
   }
 
   async function editCard(cardId: string, content: CardContent) {
@@ -468,12 +469,13 @@ export default function App() {
       </main>
       {!restoreError && page !== 'calendar' && page !== 'stats' && page !== 'review' && (
         <button
-          className="floating-add"
+          className={page === 'deck-detail' ? 'floating-add add-to-deck' : 'floating-add'}
           disabled={saving}
-          onClick={openDeckEditor}
-          aria-label={t('decks.new')}
+          onClick={() => page === 'deck-detail' ? setModal('card') : openDeckEditor()}
+          aria-label={t(page === 'deck-detail' ? 'cards.add' : 'decks.new')}
         >
-          <Plus size={23} />
+          <Plus size={21} />
+          {page === 'deck-detail' && t('cards.add')}
         </button>
       )}
       {modalState && (
@@ -542,7 +544,7 @@ export default function App() {
           {modal === 'card' && (
             <CreateCardModal
               decks={decks}
-              defaultDeckId={page === 'deck-detail' ? openDeckId : undefined}
+              defaultDeckId={page === 'deck-detail' ? selectedDeck?.id : undefined}
               onClose={closeEditor}
               onCreate={addCards}
               saving={saving}

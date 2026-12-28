@@ -1,6 +1,8 @@
 import type { MessageKey } from './ko';
 
 const messages = {
+  'cards.continue': "保存并继续添加",
+  'cards.savedNext': "已保存 {count} 张，可继续添加",
   'google.continue': '使用 Google 继续',
   'google.loading': "正在准备 Google 登录…",
   'google.unavailable': "无法加载 Google 登录，请检查连接后重试。",

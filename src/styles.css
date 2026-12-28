@@ -1668,3 +1668,24 @@ a.settings-option { text-decoration: none; }
 @media (hover: hover) {
   [data-theme="dark"] .review-type-answer:hover, [data-theme="dark"] .review-skip-answer:hover { background: #4f3b61; }
 }
+
+/* Card entry and the next review */
+.floating-add.add-to-deck {
+  width: auto; padding: 0 16px 0 11px; display: flex; align-items: center; gap: 4px;
+  font-size: 13px; font-weight: 700;
+}
+.toast[role=status] { pointer-events: none; }
+.modal-layer:not([data-closing]) ~ .toast[role=status] { display: none; }
+.card-save-actions {
+  display: flex; flex-wrap: wrap; gap: 9px; position: sticky; bottom: -24px;
+  background: #fffafd; padding: 10px 0 14px; z-index: 1;
+}
+[data-theme=dark] .card-save-actions { background: var(--night-panel); }
+.card-save-actions > span { width: 100%; font-size: 12px; text-align: center; color: var(--accent); }
+.card-save-actions button {
+  flex: 1; margin: 0; border-radius: 17px; min-height: 50px; height: auto; font-weight: 700;
+  padding: 9px 6px; font-size: 13px; overflow-wrap: anywhere;
+}
+.save-another { background: #eee5f8; color: #684b87; }
+[data-theme=dark] .save-another { background: #493a5a; color: #f6edff; }
+.card-create-form textarea { scroll-margin-bottom: 95px; }

@@ -1,6 +1,6 @@
 import { Form, Field } from '../Form';
 import { useLanguage } from '../../i18n/LanguageProvider';
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CardFormFields } from './CardFormFields';
 import { ExcelImportFields } from './ExcelImportFields';
@@ -22,7 +22,7 @@ export function CreateCardModal({
   defaultDeckId?: string;
   onClose: () => void;
   saving: boolean;
-  onCreate: (deckId: string, drafts: CardDraft[]) => void;
+  onCreate: (deckId: string, drafts: CardDraft[], keepOpen: boolean) => Promise<boolean>;
 }) {
   const { t } = useLanguage();
   const [deckId, setDeckId] = useState(defaultDeckId || decks[0]?.id || '');
@@ -46,9 +46,18 @@ export function CreateCardModal({
         .flatMap((line, index) => (line.trim() ? [{ line: index + 1, values: line.split('\t') }] : []));
   const preview = values.some((value) => value?.trim());
 
-  const submit = (e: FormEvent) => {
+  const [savedCount, setSavedCount] = useState(0);
+  const controls = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!savedCount) return;
+    const field = controls.current?.closest('form')?.querySelector('textarea');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center' });
+  }, [savedCount]);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!deck || (bulk && excel && (reading || fileError || excelRowError))) return;
+    if (saving || !deck || (bulk && excel && (reading || fileError || excelRowError))) return;
     const entries = bulk ? rows : [{ line: 1, values: fields.map((_, index) => values[index] ?? '') }];
     for (const entry of entries) {
       const issue = validateDraft(kind, entry.values);
@@ -60,11 +69,16 @@ export function CreateCardModal({
     const drafts = entries.map((entry) => makeDraft(kind, entry.values));
     const note = explanation.trim();
     if (!bulk && note) drafts[0].explanation = note;
-    if (drafts.length) onCreate(deck.id, drafts);
+    const keepOpen = !bulk && (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'continue';
+    if (!drafts.length || !(await onCreate(deck.id, drafts, keepOpen)) || !keepOpen) return;
+    setValues([]);
+    setExplanation('');
+    setError('');
+    setSavedCount(count => count + 1);
   };
   return (
     <Modal title={t('cards.add')} onClose={onClose}>
-      <Form className="sheet-form" onSubmit={submit} onInput={() => setError('')}>
+      <Form className="sheet-form card-create-form" inert={saving} onSubmit={submit} onInput={() => setError('')}>
         <SelectField
           label={t('nav.decks')}
           value={deckId}
@@ -171,17 +185,23 @@ export function CreateCardModal({
             {error}
           </p>
         )}
-        <button
-          className="big-primary form-submit"
-          disabled={
-            saving ||
-            !deck ||
-            (bulk && (!rows.length || (excel && Boolean(reading || fileError || excelRowError))))
-          }
-        >
-          {bulk ? t('import.submit', { count: excel && excelRowError ? 0 : rows.length }) : t('cards.save')}{' '}
-          <ArrowRight size={18} />
-        </button>
+        <div ref={controls} className="card-save-actions">
+          {!bulk && savedCount > 0 && !preview && (
+            <span role="status">{t('cards.savedNext', { count: savedCount })}</span>
+          )}
+          <button
+            className="big-primary form-submit"
+            disabled={saving || !deck || (bulk && (!rows.length || (excel && Boolean(reading || fileError || excelRowError))))}
+          >
+            {bulk ? t('import.submit', { count: excel && excelRowError ? 0 : rows.length }) : t('cards.save')}
+            <ArrowRight size={18} />
+          </button>
+          {!bulk && (
+            <button type="submit" value="continue" className="save-another" disabled={saving || !deck}>
+              {t('cards.continue')}
+            </button>
+          )}
+        </div>
       </Form>
     </Modal>
   );

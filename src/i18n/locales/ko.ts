@@ -1,4 +1,6 @@
 const ko = {
+  'cards.continue': "저장 후 계속 추가",
+  'cards.savedNext': "{count}장 저장 완료 · 다음 카드를 입력하세요",
   'google.continue': 'Google로 계속하기',
   'google.loading': "Google 로그인을 준비하고 있어요.",
   'google.unavailable': "Google 로그인을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",

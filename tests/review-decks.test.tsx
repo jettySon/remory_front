@@ -441,3 +441,32 @@ describe('deck-scoped review', () => {
     expect(focusIds).toEqual(['first-due', 'second-due', 'missing']);
   });
 });
+
+describe('continuous entry, review guidance and resuming', () => {
+  it('opens the selected deck from the floating action and clears only after a successful save', async () => {
+    const createCards = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    const original = mocked.study.getMockImplementation()!;
+    mocked.study.mockImplementation(() => ({ ...original(), createCards }));
+    await render();
+    await click([...node.querySelectorAll('.deck-tile')].find(button => button.textContent?.includes('Development')));
+    await click(node.querySelector('.floating-add'));
+    expect(node.querySelector('[role=dialog] .select-trigger')?.textContent).toContain('Development');
+    const fields = [...node.querySelectorAll<HTMLTextAreaElement>('textarea')];
+    await act(async () => {
+      fields.forEach((field, i) => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Text ' + i);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+    await click(byText('저장 후 계속 추가'));
+    expect(fields[0].value).toBe('Text 0');
+    await click(byText('저장 후 계속 추가'));
+    expect(createCards).toHaveBeenCalledTimes(2);
+    expect(createCards.mock.calls[1][0]).toBe('b');
+    expect(fields.every(field => !field.value)).toBe(true);
+    expect(document.activeElement).toBe(fields[0]);
+    expect(node.querySelector('[role=dialog] [role=status]')?.textContent).toContain('1장 저장 완료');
+    await click(byText('일괄 등록'));
+    expect(byText('저장 후 계속 추가')).toBeUndefined();
+  });
+});

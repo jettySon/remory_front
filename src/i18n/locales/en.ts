@@ -1,6 +1,8 @@
 import type { MessageKey } from './ko';
 
 const messages = {
+  'cards.continue': "Save & add another",
+  'cards.savedNext': "Saved {count} · Add your next card",
   'google.continue': 'Continue with Google',
   'google.loading': "Preparing Google sign-in…",
   'google.unavailable': "Couldn’t load Google sign-in. Check your connection and try again.",
