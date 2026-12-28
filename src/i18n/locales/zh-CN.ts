@@ -6,6 +6,7 @@ const messages = {
   'cards.resumeDraft': "继续编辑",
   'cards.discardDraft': "放弃草稿并重新编写",
   'cards.draftFailed': "无法暂存草稿。请在关闭前保存卡片。",
+  'review.retryEditedChoice': "卡片已更新，请重新作答。",
   'cards.savedNext': "已保存 {count} 张，可继续添加",
   'cards.field.optionalExample': "例句（选填）",
   'cards.error.wordColumns': "请填写单词和释义两列，第三列例句可选。",

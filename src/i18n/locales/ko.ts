@@ -4,6 +4,7 @@ const ko = {
   'cards.resumeDraft': "이어서 작성하기",
   'cards.discardDraft': "초안 버리고 새로 작성하기",
   'cards.draftFailed': "임시 저장을 할 수 없어요. 창을 닫기 전에 카드를 저장해 주세요.",
+  'review.retryEditedChoice': "카드가 바뀌었어요. 다시 풀어 주세요.",
   'cards.savedNext': "{count}장 저장 완료 · 다음 카드를 입력하세요",
   'cards.field.optionalExample': "예문 (선택)",
   'cards.error.wordColumns': "단어와 뜻 두 열을 입력해 주세요. 세 번째 열에 예문을 추가할 수 있어요.",

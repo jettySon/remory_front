@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isDue, newStudyId } from '../study/review';
-import { emptyProgress, loadProgress, reconcileProgress, sameSession, storeProgress, unfinished, type ReviewProgress } from '../study/reviewProgress';
+import { choiceVersion, emptyProgress, loadProgress, reconcileProgress, sameSession, storeProgress, unfinished, type ReviewProgress } from '../study/reviewProgress';
 import type { FirstRecall, Rating, ReviewMode, StudyCard } from '../types';
 
 export function useReviewSession(
@@ -52,18 +52,18 @@ export function useReviewSession(
     setSessions(loadProgress(storageKey, available));
   }, [storageKey, owner, available]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (owner !== storageKey || reviewAttempt.current?.saving) return;
     const reconciled = sessions.map(item => reconcileProgress(item, available));
     if (reconciled.some((item, index) => item !== sessions[index])) {
       const active = reconciled[0];
-      if (active.queue[active.progress] !== queue[progress]) {
+      if (active.queue[active.progress] !== queue[progress] || (active !== state && active.retryChoice)) {
         reviewAttempt.current = null;
         setTypedAnswer(undefined);
       }
       setSessions(reconciled.filter((item, index) => index === 0 || unfinished(item)));
     }
-  }, [available, owner, storageKey, sessions]);
+  }, [available, owner, storageKey, sessions, state]);
 
   useEffect(() => {
     if (!owner || owner !== storageKey) return;
@@ -140,6 +140,8 @@ export function useReviewSession(
     updateActive(previous => {
       const next = { ...previous, flipped: !previous.flipped };
       if (choosing && !previous.flipped) {
+        next.choiceVersion = choiceVersion(current);
+        next.retryChoice = false;
         if (answer !== undefined) next.choiceIndex = current.choices?.indexOf(answer);
         // Only the first choice made before revealing the answer counts.
         if (mode === 'scheduled' && !previous.firstChoice) {
@@ -191,6 +193,7 @@ export function useReviewSession(
     setTypedAnswer(undefined);
     updateActive(previous => ({
       ...previous, progress: previous.progress + 1, flipped: false, firstChoice: undefined, choiceIndex: undefined,
+      choiceVersion: undefined, retryChoice: undefined,
       missed: missed ? [...previous.missed, current.id] : previous.missed,
     }));
   }
@@ -202,6 +205,7 @@ export function useReviewSession(
     scheduled,
     freeRemaining,
     resume: () => { if (suggested) activate(suggested); },
+    retryChoice: state.retryChoice,
     selectedChoice: state.choiceIndex !== undefined ? current?.choices?.[state.choiceIndex] : undefined,
     typedAnswer,
     current,

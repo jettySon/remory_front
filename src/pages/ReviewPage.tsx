@@ -18,7 +18,8 @@ export function ReviewPage({
   openDeck,
   hasRemaining,
   firstChoiceMissed,
-  selectedChoice,
+  selectedChoice: choice,
+  retryChoice,
   typedAnswer,
   current,
   lastReview,
@@ -51,6 +52,7 @@ export function ReviewPage({
   hasRemaining: boolean;
   firstChoiceMissed?: boolean;
   selectedChoice?: string;
+  retryChoice?: boolean;
   typedAnswer?: string;
   current?: StudyCard;
   lastReview?: ReviewLog;
@@ -77,7 +79,6 @@ export function ReviewPage({
 }) {
   const { t } = useLanguage();
   const intervals = useReviewIntervals(mode === 'scheduled' && !finished ? current : undefined, token, logs);
-  const [choice, setChoice] = useState<string | undefined>(selectedChoice);
   const [answerEntry, setAnswerEntry] = useState<'closed' | 'open' | 'revealed'>(flipped || typedAnswer !== undefined ? 'revealed' : 'closed');
   const [enteredAnswer, setEnteredAnswer] = useState<string | undefined>(typedAnswer);
   const answerCard = useRef<HTMLButtonElement>(null);
@@ -131,7 +132,7 @@ export function ReviewPage({
   const choices = current.choices ?? [];
   const typeableAnswer = getTypeableAnswer(current);
   const recallPrompt = typeableAnswer ? 'review.recallFirst' : 'review.thinkFirst';
-  const instruction = choices.length ? 'review.pickAnswer' : recallPrompt;
+  const instruction = retryChoice ? 'review.retryEditedChoice' : choices.length ? 'review.pickAnswer' : recallPrompt;
   const canType = Boolean(typeableAnswer) && answerEntry !== 'revealed';
   const comparison = flipped && enteredAnswer !== undefined && typeableAnswer
     ? { ...typeableAnswer, answer: enteredAnswer }
@@ -195,10 +196,7 @@ export function ReviewPage({
               type="button"
               key={option}
               aria-pressed={choice === option}
-              onClick={() => {
-                setChoice(option);
-                flip(option);
-              }}
+              onClick={() => flip(option)}
             >
               {option}
             </button>

@@ -13,6 +13,8 @@ export type ReviewProgress = {
   missed: string[];
   flipped: boolean;
   choiceIndex?: number;
+  choiceVersion?: string;
+  retryChoice?: boolean;
   firstChoice?: FirstRecall;
 };
 
@@ -20,6 +22,29 @@ export const emptyProgress: ReviewProgress = {
   queue: [], progress: 0, mode: 'scheduled', deckId: null,
   hasNewCards: false, missed: [], flipped: false,
 };
+
+// Store a compact change marker instead of saving the question and answer text in progress.
+// Explanations and scheduling metadata do not affect an attempt.
+export function choiceVersion(card: StudyCard) {
+  const content = JSON.stringify([card.front, card.back, card.choices]);
+  let version = 2166136261;
+  for (let i = 0; i < content.length; i++) {
+    version = Math.imul(version ^ content.charCodeAt(i), 16777619);
+  }
+  return content.length + ':' + (version >>> 0);
+}
+
+function checkChoice(state: ReviewProgress, card: StudyCard): ReviewProgress {
+  if (!card.choices?.length) return state;
+  if (!state.flipped && state.choiceIndex === undefined && !state.firstChoice && !state.choiceVersion) return state;
+  const version = choiceVersion(card);
+  if (state.choiceVersion === version) return state;
+  // Older saved selections only had an index, so we cannot safely attribute them to a current option.
+  return {
+    ...state, flipped: false, choiceIndex: undefined, firstChoice: undefined,
+    retryChoice: true, choiceVersion: version,
+  };
+}
 
 // Keep the original order. Never substitute cards from another deck when the library changes.
 export function reconcileProgress(state: ReviewProgress, available: ReadonlyMap<string, StudyCard>): ReviewProgress {
@@ -33,14 +58,17 @@ export function reconcileProgress(state: ReviewProgress, available: ReadonlyMap<
     return true;
   });
   if (progress >= queue.length) return emptyProgress;
-  if (queue.length === state.queue.length) return state;
+  const card = available.get(queue[progress])!;
+  if (queue.length === state.queue.length) return checkChoice(state, card);
   const sameCard = queue[progress] === state.queue[state.progress];
-  return {
+  return checkChoice({
     ...state, queue, progress, missed: state.missed.filter(id => available.get(id)?.deckId === state.deckId),
     flipped: sameCard && state.flipped,
     choiceIndex: sameCard ? state.choiceIndex : undefined,
     firstChoice: sameCard ? state.firstChoice : undefined,
-  };
+    choiceVersion: sameCard ? state.choiceVersion : undefined,
+    retryChoice: sameCard ? state.retryChoice : undefined,
+  }, card);
 }
 
 function validate(state: ReviewProgress, available: ReadonlyMap<string, StudyCard>) {

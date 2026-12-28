@@ -6,6 +6,7 @@ const messages = {
   'cards.resumeDraft': "続きを書く",
   'cards.discardDraft': "下書きを破棄して新しく書く",
   'cards.draftFailed': "下書きを保存できません。閉じる前にカードを保存してください。",
+  'review.retryEditedChoice': "カードが更新されました。もう一度答えてください。",
   'cards.savedNext': "{count}枚保存しました。次のカードを入力してください",
   'cards.field.optionalExample': "例文（任意）",
   'cards.error.wordColumns': "単語と意味の2列を入力してください。3列目の例文は任意です。",

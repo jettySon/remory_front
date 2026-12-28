@@ -766,3 +766,44 @@ describe('undo the most recent rating', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('multiple choice edits during review', () => {
+  const question = { ...card('borrow', 'a'), kind: 'choice' as const, choices: ['lend','take','buy'], back: 'take' };
+  it('keeps a selection on a note edit but resets only the edited item on a choice change', async () => {
+    data = { decks: [decks[0]], cards: [card('first','a'), question, card('last','a')] };
+    await render(); await click(node.querySelector('.hero-action'));
+    await click(byText('정답 확인하기')); await click(node.querySelector('.rating-again'));
+    await click(byText('lend')); await click(byText('홈'));
+    data.cards = [data.cards[0], { ...question, explanation: 'Remember' }, data.cards[2]];
+    await render(); await click(byText('이어서 학습하기'));
+    expect(node.textContent).toContain('선택한 답 · lend');
+    await click(byText('홈'));
+    data.cards = [data.cards[0], { ...question, choices: ['sell','take','buy'] }, data.cards[2]];
+    await render(); await click(byText('이어서 학습하기'));
+    expect(node.querySelector('.review-index')?.textContent).toContain('2 / 3');
+    expect(node.textContent).toContain('카드가 바뀌었어요');
+    expect(node.textContent).not.toContain('선택한 답');
+    expect(node.querySelector('[aria-pressed=true]')).toBeNull();
+    await click(byText('take'));
+    expect(node.textContent).not.toContain('카드가 바뀌었어요');
+    expect(node.querySelector('[data-recommended=true]')).toBeNull();
+    await click(node.querySelector('.rating-good'));
+    expect(record.mock.calls[1][4]).toBe('choice_correct');
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('last');
+    await rememberCurrent();
+    expect(byText('놓친 카드 1장 다시 풀기')).toBeTruthy();
+  });
+
+  it.each([{ front: 'new question' }, { back: 'buy' }, { choices: ['buy','take','lend'] }])(
+    'checks the current question on reload after %j', async change => {
+      data = { decks: [decks[0]], cards: [question] };
+      await render(); await click(node.querySelector('.hero-action')); await click(byText('lend'));
+      await act(async () => root.unmount()); root = createRoot(node);
+      data.cards = [{ ...question, ...change }];
+      await render(); await click(byText('이어서 학습하기'));
+      expect(node.querySelector('.review-options')).toBeTruthy();
+      expect(node.textContent).toContain('다시 풀어 주세요');
+      expect(node.querySelector('.rating-grid')).toBeNull();
+      expect(record).not.toHaveBeenCalled();
+    });
+});

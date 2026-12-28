@@ -6,6 +6,7 @@ const messages = {
   'cards.resumeDraft': "Continue writing",
   'cards.discardDraft': "Discard draft and start over",
   'cards.draftFailed': "Draft unavailable. Save the card before closing.",
+  'review.retryEditedChoice': "Card updated. Please answer again.",
   'cards.savedNext': "Saved {count} · Add your next card",
   'cards.field.optionalExample': "Example sentence (optional)",
   'cards.error.wordColumns': "Enter the word and meaning in two columns. A third column for an example is optional.",

@@ -447,6 +447,7 @@ export default function App() {
                   logs={studyLogs}
                   firstChoiceMissed={review.firstChoiceMissed}
                   selectedChoice={review.selectedChoice}
+                  retryChoice={review.retryChoice}
                   typedAnswer={review.typedAnswer}
                   next={deckNext ?? schedule.next}
                   earlier={earlier}
