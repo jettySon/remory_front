@@ -26,7 +26,7 @@ import {
   type StudyLibrary,
 } from '../api/study';
 import { isStudyLog, newGuestStudy, readGuestStudy, writeGuestStudy, type GuestImportPreference } from '../study/guestData';
-import { emptyProgress, progressKeyFor, progressPrefix, storeProgress } from '../study/reviewProgress';
+import { progressKeyFor, progressPrefix, storeProgress } from '../study/reviewProgress';
 import { newStudyId } from '../study/review';
 import { nextReviewAt } from '../study/reviewScheduler';
 import { latestReviewsByCard } from '../study/latestReviews';
@@ -231,7 +231,7 @@ export function useStudyData() {
           if (JSON.stringify(latest) === JSON.stringify(local)) {
             const empty = newGuestStudy();
             writeGuestStudy(empty);
-            storeProgress(progressKeyFor(), emptyProgress);
+            storeProgress(progressKeyFor(), []);
             setGuest(empty);
           } else {
             setGuest(latest);
@@ -293,7 +293,7 @@ export function useStudyData() {
     setSyncError('');
     try {
       await removeAccount(connection.session.accessToken);
-      storeProgress(progressKeyFor(connection.session.account.id), emptyProgress);
+      storeProgress(progressKeyFor(connection.session.account.id), []);
       clearAccount();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && !error.code?.startsWith('GOOGLE_')) {

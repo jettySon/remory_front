@@ -22,9 +22,8 @@ export const emptyProgress: ReviewProgress = {
 };
 
 // Keep the original order. Never substitute cards from another deck when the library changes.
-export function reconcileProgress(state: ReviewProgress, cards: StudyCard[]): ReviewProgress {
+export function reconcileProgress(state: ReviewProgress, available: ReadonlyMap<string, StudyCard>): ReviewProgress {
   if (!state.queue.length || state.progress === state.queue.length) return state;
-  const available = new Map(cards.map(card => [card.id, card]));
   let progress = 0;
   const queue = state.queue.filter((id, index) => {
     const card = available.get(id);
@@ -37,39 +36,50 @@ export function reconcileProgress(state: ReviewProgress, cards: StudyCard[]): Re
   if (queue.length === state.queue.length) return state;
   const sameCard = queue[progress] === state.queue[state.progress];
   return {
-    ...state, queue, progress, missed: state.missed.filter(id => available.has(id)),
+    ...state, queue, progress, missed: state.missed.filter(id => available.get(id)?.deckId === state.deckId),
     flipped: sameCard && state.flipped,
     choiceIndex: sameCard ? state.choiceIndex : undefined,
     firstChoice: sameCard ? state.firstChoice : undefined,
   };
 }
 
-export function loadProgress(key: string | undefined, cards: StudyCard[]): ReviewProgress {
-  if (!key) return emptyProgress;
+function validate(state: ReviewProgress, available: ReadonlyMap<string, StudyCard>) {
+  if (!state || !Array.isArray(state.queue) || !Array.isArray(state.missed)
+    || !Number.isInteger(state.progress) || state.progress < 0 || state.progress >= state.queue.length
+    || !['scheduled', 'focus', 'free'].includes(state.mode)
+    || (typeof state.deckId !== 'string' && !(state.mode === 'focus' && state.deckId === null))
+    || typeof state.flipped !== 'boolean' || typeof state.hasNewCards !== 'boolean'
+    || new Set(state.queue).size !== state.queue.length) return emptyProgress;
+  const done = new Set(state.queue.slice(0, state.progress));
+  state.missed = state.missed.filter(id => done.has(id));
+  if (!['choice_correct', 'choice_incorrect', 'choice_revealed'].includes(state.firstChoice ?? '')) {
+    delete state.firstChoice;
+  }
+  return reconcileProgress(state, available);
+}
+
+export const unfinished = (s: ReviewProgress) => s.progress < s.queue.length;
+export const sameSession = (a: ReviewProgress, b: ReviewProgress) =>
+  a.mode === b.mode && (a.mode === 'focus' || a.deckId === b.deckId);
+
+export function loadProgress(key: string | undefined, available: ReadonlyMap<string, StudyCard>): ReviewProgress[] {
+  if (!key) return [];
   try {
-    const state: ReviewProgress = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (!state || !Array.isArray(state.queue) || !Array.isArray(state.missed)
-      || !Number.isInteger(state.progress) || state.progress < 0 || state.progress >= state.queue.length
-      || !['scheduled', 'focus', 'free'].includes(state.mode)
-      || (typeof state.deckId !== 'string' && !(state.mode === 'focus' && state.deckId === null))
-      || typeof state.flipped !== 'boolean' || typeof state.hasNewCards !== 'boolean'
-      || new Set(state.queue).size !== state.queue.length) return emptyProgress;
-    const done = new Set(state.queue.slice(0, state.progress));
-    state.missed = state.missed.filter(id => done.has(id));
-    if (!['choice_correct', 'choice_incorrect', 'choice_revealed'].includes(state.firstChoice ?? '')) {
-      delete state.firstChoice;
-    }
-    return reconcileProgress(state, cards);
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+    // Earlier releases saved just one session per account.
+    const entries = Array.isArray(saved) ? saved : [saved];
+    return entries.map(entry => validate(entry, available)).filter(unfinished);
   } catch {
-    return emptyProgress;
+    return [];
   }
 }
 
-export function storeProgress(key: string, state: ReviewProgress) {
+export function storeProgress(key: string, sessions: ReviewProgress[]) {
   try {
-    if (state.progress >= state.queue.length) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(state));
+    const pending = sessions.filter(unfinished);
+    if (!pending.length) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(pending));
   } catch {
-    // Keep the in-memory session when the browser denies access or runs out of space.
+    // Keep the in-memory sessions when the browser denies access or runs out of space.
   }
 }

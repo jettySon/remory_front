@@ -1,3 +1,4 @@
+import type { ReviewProgress } from '../study/reviewProgress';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { Check, ArrowRight } from 'lucide-react';
 import { formatWeekday } from '../i18n/messages';
@@ -33,6 +34,7 @@ function WeekRow({ activity }: { activity?: DailyCounts }) {
 
 export function HomePage({
   decks,
+  scheduled,
   next,
   resume,
   cards,
@@ -45,6 +47,7 @@ export function HomePage({
   onCreate,
 }: {
   decks: Deck[];
+  scheduled: ReadonlyMap<string | null, ReviewProgress>;
   next?: Upcoming;
   resume?: { title: string; mode: ReviewMode; hasNewCards: boolean; done: number; left: number; run: () => void };
   cards: StudyCard[];
@@ -122,6 +125,7 @@ export function HomePage({
               <DeckTile
                 key={d.id}
                 deck={d}
+                resume={scheduled.get(d.id)}
                 count={cards.filter((c) => c.deckId === d.id).length}
                 onClick={() => openDeck(d.id)}
               />

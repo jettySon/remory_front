@@ -104,6 +104,7 @@ export default function App() {
   const deckModal = itemModal && 'deckId' in itemModal ? itemModal : null;
   const actionDeck = deckModal ? decks.find((deck) => deck.id === deckModal.deckId) : undefined;
   const actionCard = cardModal ? cards.find((card) => card.id === cardModal.cardId) : undefined;
+  const resume = review.suggested;
   const deckNext = schedule.forDeck(review.deckId);
   const earlier = deckNext && schedule.next && schedule.next.at < deckNext.at ? schedule.next : undefined;
   const reviewDeck = decks.find((deck) => deck.id === (review.current?.deckId ?? review.deckId));
@@ -217,6 +218,7 @@ export default function App() {
 
   function resumeReview() {
     if (saving || !review.resumable) return;
+    review.resume();
     setModal(null);
     setPage('review');
     window.scrollTo({ top: 0 });
@@ -229,10 +231,6 @@ export default function App() {
       return;
     }
     const deck = decks.find((item) => item.id === (deckId ?? decks[0]?.id));
-    if (review.resumable && review.mode === 'scheduled' && review.deckId === deck?.id) {
-      resumeReview();
-      return;
-    }
     const deckCards = cards.filter((card) => card.deckId === deck?.id);
     // 예정 카드가 없으면 같은 덱의 자유 복습으로 전환해 기존 복습일을 유지한다.
     if (deck && deckCards.length > 0 && !deckCards.some(isDue)) {
@@ -253,10 +251,6 @@ export default function App() {
   }
 
   function startFreeReview(deckId: string) {
-    if (review.resumable && review.mode === 'free' && review.deckId === deckId) {
-      resumeReview();
-      return;
-    }
     review.startFree(deckId);
     setModal(null);
     setPage('review');
@@ -270,6 +264,7 @@ export default function App() {
   function navigate(next: Page) {
     if (saving) return;
     if (next === 'review') {
+      if (page === 'review' && review.current) return;
       if (review.resumable) resumeReview();
       else startReview();
       return;
@@ -398,9 +393,11 @@ export default function App() {
               {page === 'home' && (
                 <HomePage
                   next={schedule.next}
-                  resume={review.resumable ? {
-                    title: reviewDeck?.title ?? '', mode: review.mode, hasNewCards: review.hasNewCards,
-                    done: review.progress, left: review.total - review.progress, run: resumeReview,
+                  scheduled={review.scheduled}
+                  resume={resume ? {
+                    title: decks.find(d => d.id === resume.deckId)?.title ?? t('review.focus'),
+                    mode: resume.mode, hasNewCards: resume.hasNewCards,
+                    done: resume.progress, left: resume.queue.length - resume.progress, run: resumeReview,
                   } : undefined}
                   decks={decks}
                   cards={cards}
@@ -414,13 +411,14 @@ export default function App() {
                 />
               )}
               {page === 'decks' && (
-                <DecksPage decks={decks} cards={cards} onOpen={openDeck} onCreate={openDeckEditor} />
+                <DecksPage scheduled={review.scheduled} decks={decks} cards={cards} onOpen={openDeck} onCreate={openDeckEditor} />
               )}
               {page === 'deck-detail' && selectedDeck && (
                 <DeckDetailPage
                   key={selectedDeck.id}
                   deck={selectedDeck}
                   next={schedule.forDeck(selectedDeck.id)}
+                  resume={review.scheduled.get(selectedDeck.id)}
                   logs={studyLogs}
                   token={token}
                   activityVersion={activityVersion}

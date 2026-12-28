@@ -598,3 +598,61 @@ describe('deck-specific schedules', () => {
     expect(node.querySelector<HTMLTimeElement>('.deck-detail-banner time')?.dateTime).toBe(early);
   });
 });
+
+describe('independent deck progress', () => {
+  const openTile = (title: string) => click([...node.querySelectorAll('.deck-tile')].find(el => el.textContent?.includes(title)));
+  it('keeps order and misses across a preview, a reload and finishing a second deck', async () => {
+    data.cards = [card('a1','a'), card('a2','a'), card('a3','a'), card('b1','b'), card('b2','b')];
+    await render();
+    await click(node.querySelector('.hero-action')); await chooseDeck('Language');
+    await click(byText('정답 확인하기')); await click(node.querySelector('.rating-again'));
+    await click(byText('홈')); await openTile('Development'); await click(node.querySelector('.detail-foot button'));
+    await click(byText('홈'));
+    expect(node.querySelector('.resume-copy')?.textContent).toContain('Language');
+    await openTile('Development'); await click(node.querySelector('.detail-foot button')); await rememberCurrent();
+    await act(async () => root.unmount());
+    root = createRoot(node); vi.mocked(Math.random).mockReturnValue(0);
+    await render();
+    expect(node.querySelectorAll('.tile-progress')).toHaveLength(2);
+    await click(node.querySelector('.resume-review'));
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('b2');
+    await rememberCurrent(); await click(byText('홈'));
+    expect(node.querySelectorAll('.tile-progress')).toHaveLength(1);
+    await openTile('Language');
+    expect(node.querySelector('.detail-foot button')?.textContent).toContain('2/3');
+    await click(node.querySelector('.detail-foot button'));
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('a2');
+    await rememberCurrent(); await rememberCurrent();
+    expect(byText('놓친 카드 1장 다시 풀기')).toBeTruthy();
+    expect(localStorage.getItem('remory-review-v1:guest')).toBeNull();
+  });
+
+  it('upgrades the old single session, keeps practice separate and discards deleted decks', async () => {
+    localStorage.setItem('remory-review-v1:guest', JSON.stringify({
+      queue: ['code-one','code-two'], deckId: 'b', mode: 'scheduled', progress: 1,
+      missed: ['code-one'], flipped: true, hasNewCards: false,
+    }));
+    await render();
+    await openTile('Development'); await click(node.querySelector('.free-deck-action'));
+    await rememberCurrent(); await click(byText('홈'));
+    await openTile('Development'); await click(node.querySelector('.detail-foot button'));
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('Answer for code-two');
+    await click(byText('홈')); data.cards = data.cards.filter(c => c.deckId !== 'b');
+    await render();
+    expect(node.querySelector('.resume-review')).toBeNull();
+    expect(localStorage.getItem('remory-review-v1:guest')).toBeNull();
+  });
+});
+
+it('retains sessions written by another tab for a different deck', async () => {
+  await render();
+  await click(node.querySelector('.hero-action')); await chooseDeck('Development');
+  const key = 'remory-review-v1:guest';
+  const existing = JSON.parse(localStorage.getItem(key)!);
+  localStorage.setItem(key, JSON.stringify([...existing, {
+    queue: ['language-due'], deckId: 'a', mode: 'scheduled', progress: 0,
+    missed: [], flipped: true, hasNewCards: false,
+  }]));
+  await rememberCurrent();
+  expect(JSON.parse(localStorage.getItem(key)!).map((s: {deckId: string}) => s.deckId)).toEqual(['b', 'a']);
+});

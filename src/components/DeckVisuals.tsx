@@ -1,3 +1,4 @@
+import type { ReviewProgress } from '../study/reviewProgress';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { BookOpen, Code2, Landmark, Languages } from 'lucide-react';
 import { Star } from './Illustrations';
@@ -10,7 +11,7 @@ export function DeckIcon({ icon, size = 23 }: { icon: string; size?: number }) {
   return <BookOpen size={size} strokeWidth={1.7} />;
 }
 
-export function DeckTile({ deck, count, onClick }: { deck: Deck; count: number; onClick: () => void }) {
+export function DeckTile({ deck, count, resume, onClick }: { deck: Deck; resume?: ReviewProgress; count: number; onClick: () => void }) {
   const { t } = useLanguage();
   return (
     <button className={`deck-tile ${deck.theme}`} onClick={onClick}>
@@ -23,6 +24,7 @@ export function DeckTile({ deck, count, onClick }: { deck: Deck; count: number; 
       <div>
         <strong>{deck.title}</strong>
         <span>{t('common.cards', { count })}</span>
+        {resume && <small className="tile-progress">{t('review.resume')} · {resume.progress + 1}/{resume.queue.length}</small>}
       </div>
     </button>
   );

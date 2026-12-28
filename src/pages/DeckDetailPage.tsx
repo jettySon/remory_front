@@ -1,3 +1,4 @@
+import type { ReviewProgress } from '../study/reviewProgress';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Cloud, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
@@ -16,6 +17,7 @@ import type { Deck, ReviewLog, StudyCard } from '../types';
 export function DeckDetailPage({
   deck,
   next,
+  resume,
   cards,
   newCardIds,
   logs,
@@ -33,6 +35,7 @@ export function DeckDetailPage({
 }: {
   deck: Deck;
   next?: Upcoming;
+  resume?: ReviewProgress;
   cards: StudyCard[];
   newCardIds: ReadonlySet<string>;
   logs: ReviewLog[];
@@ -88,7 +91,8 @@ export function DeckDetailPage({
         <div className="detail-foot">
           <span>{t('common.cards', { count: cards.length })}</span>
           <button onClick={onStudy}>
-            {t(hasNewCards ? 'review.studyAction' : 'review.start')} <ArrowRight size={17} />
+            {resume ? <>{t('review.resume')} · {resume.progress + 1}/{resume.queue.length}</>
+              : t(hasNewCards ? 'review.studyAction' : 'review.start')} <ArrowRight size={17} />
           </button>
         </div>
       </div>

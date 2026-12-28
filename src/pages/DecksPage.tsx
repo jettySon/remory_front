@@ -1,3 +1,4 @@
+import type { ReviewProgress } from '../study/reviewProgress';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { useState } from 'react';
 import { ArrowRight, Cloud, Plus, Search } from 'lucide-react';
@@ -6,11 +7,13 @@ import type { Deck, StudyCard } from '../types';
 
 export function DecksPage({
   decks,
+  scheduled,
   cards,
   onOpen,
   onCreate,
 }: {
   decks: Deck[];
+  scheduled: ReadonlyMap<string | null, ReviewProgress>;
   cards: StudyCard[];
   onOpen: (id: string) => void;
   onCreate: () => void;
@@ -48,6 +51,7 @@ export function DecksPage({
           <DeckTile
             key={d.id}
             deck={d}
+            resume={scheduled.get(d.id)}
             count={cards.filter((c) => c.deckId === d.id).length}
             onClick={() => onOpen(d.id)}
           />
