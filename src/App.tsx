@@ -82,7 +82,7 @@ export default function App() {
     }
     return Number.isFinite(earliest) ? earliest : null;
   }, [cards]);
-  const schedule = useReviewSchedule(cards);
+  const schedule = useReviewSchedule(cards, decks);
   const progressKey = restoring || restoreError ? undefined : progressKeyFor(account?.id);
   const review = useReviewSession(cards, study.recordReview, newCardIds, progressKey);
   const date = new Date();
@@ -104,6 +104,8 @@ export default function App() {
   const deckModal = itemModal && 'deckId' in itemModal ? itemModal : null;
   const actionDeck = deckModal ? decks.find((deck) => deck.id === deckModal.deckId) : undefined;
   const actionCard = cardModal ? cards.find((card) => card.id === cardModal.cardId) : undefined;
+  const deckNext = schedule.forDeck(review.deckId);
+  const earlier = deckNext && schedule.next && schedule.next.at < deckNext.at ? schedule.next : undefined;
   const reviewDeck = decks.find((deck) => deck.id === (review.current?.deckId ?? review.deckId));
 
   useEffect(() => {
@@ -418,6 +420,7 @@ export default function App() {
                 <DeckDetailPage
                   key={selectedDeck.id}
                   deck={selectedDeck}
+                  next={schedule.forDeck(selectedDeck.id)}
                   logs={studyLogs}
                   token={token}
                   activityVersion={activityVersion}
@@ -440,7 +443,9 @@ export default function App() {
                   logs={studyLogs}
                   selectedChoice={review.selectedChoice}
                   typedAnswer={review.typedAnswer}
-                  next={schedule.next}
+                  next={deckNext ?? schedule.next}
+                  earlier={earlier}
+                  openDeck={openDeck}
                   hasRemaining={schedule.dueCount > 0}
                   key={`${review.sessionId}-${review.current?.id ?? 'empty'}`}
                   current={review.current}

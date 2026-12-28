@@ -89,7 +89,7 @@ export function HomePage({
                 {t('review.progress', { done: inlineResume.done, left: inlineResume.left })}
               </p>
             ) : <p>{hint}</p>}
-            {next && <NextReview next={next} />}
+            {next && <NextReview next={next} openDeck={openDeck} />}
           </div>
           <button
             className={inlineResume ? 'hero-action resume-inline' : 'hero-action'}

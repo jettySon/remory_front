@@ -576,3 +576,25 @@ describe('continuous entry, review guidance and resuming', () => {
     expect(session.current?.id).toBe('language-due');
   });
 });
+
+describe('deck-specific schedules', () => {
+  it('keeps same-minute counts separate and puts the completed deck before an earlier deck', async () => {
+    const early = '2034-01-01T00:00:00.000Z';
+    const other = { ...card('other', 'b'), dueAt: early };
+    data.cards = [card('a1', 'a'), other, { ...card('another', 'c'), dueAt: early }];
+    record.mockImplementationOnce(async () => {
+      data.cards = [card('a1', 'a', false), other];
+      return true;
+    });
+    await render();
+    expect(node.querySelector('.hero .next-review')?.textContent).toContain('카드 1장');
+    expect(node.querySelector('.next-deck')?.textContent).toBe('Development');
+    await click(node.querySelector('.hero-action')); await chooseDeck('Language');
+    await rememberCurrent();
+    expect([...node.querySelectorAll('.completion .next-deck')].map(b => b.textContent)).toEqual(['Language', 'Development']);
+    expect(node.querySelector<HTMLTimeElement>('.completion time')?.dateTime).toBe('2035-01-01T00:00:00.000Z');
+    await click(node.querySelectorAll('.completion .next-deck')[1]);
+    expect(node.querySelector('.deck-detail-banner h1')?.textContent).toBe('Development');
+    expect(node.querySelector<HTMLTimeElement>('.deck-detail-banner time')?.dateTime).toBe(early);
+  });
+});

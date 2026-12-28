@@ -6,6 +6,7 @@ import { filterCards, frequentlyMissedIds, emptyCardFilters, effectiveCardKind }
 import { statsPath, type StudyReport } from '../api/study';
 import { useStudyQuery } from '../hooks/useStudyQuery';
 import { DeckIcon } from '../components/DeckVisuals';
+import { NextReview, type Upcoming } from '../components/NextReview';
 import { SectionHeading } from '../components/SectionHeading';
 import { cardFields } from '../study/cards';
 import { deckKinds } from '../study/decks';
@@ -14,6 +15,7 @@ import type { Deck, ReviewLog, StudyCard } from '../types';
 
 export function DeckDetailPage({
   deck,
+  next,
   cards,
   newCardIds,
   logs,
@@ -30,6 +32,7 @@ export function DeckDetailPage({
   onFreeReview,
 }: {
   deck: Deck;
+  next?: Upcoming;
   cards: StudyCard[];
   newCardIds: ReadonlySet<string>;
   logs: ReviewLog[];
@@ -81,6 +84,7 @@ export function DeckDetailPage({
         </span>
         <h1>{deck.title}</h1>
         {deck.subtitle && <p>{deck.subtitle}</p>}
+        {next && <NextReview next={next} />}
         <div className="detail-foot">
           <span>{t('common.cards', { count: cards.length })}</span>
           <button onClick={onStudy}>

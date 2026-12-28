@@ -8,6 +8,8 @@ type Props = {
   deckTitle?: string;
   total: number;
   next?: Upcoming;
+  earlier?: Upcoming;
+  openDeck?: (id: string) => void;
   hasRemaining: boolean;
   missedCount: number;
   mode: ReviewMode;
@@ -21,7 +23,7 @@ type Props = {
 };
 
 export function ReviewCompletion({
-  deckTitle, total, next, hasRemaining, missedCount, mode, hasNewCards, saving, onMissedPractice, onCalendar, onRemaining, onStats, onFreeReview,
+  deckTitle, total, next, earlier, openDeck, hasRemaining, missedCount, mode, hasNewCards, saving, onMissedPractice, onCalendar, onRemaining, onStats, onFreeReview,
 }: Props) {
   const { t } = useLanguage();
   const canRetry = mode === 'scheduled' && missedCount > 0;
@@ -53,7 +55,12 @@ export function ReviewCompletion({
         <span>{t(hasNewCards ? 'review.studiedCount' : 'review.completedCount', { count: total })}</span>
         <Sparkles size={15} aria-hidden="true" />
       </div>
-      {next && <NextReview next={next} />}
+      {next && (
+        <div className="completion-schedule">
+          <NextReview next={next} openDeck={openDeck} />
+          {earlier && <NextReview next={earlier} openDeck={openDeck} />}
+        </div>
+      )}
       <div className="completion-actions">
         <button className="big-primary completion-primary" type="button" onClick={primary.run} disabled={saving}>
           <primary.icon size={18} aria-hidden="true" />

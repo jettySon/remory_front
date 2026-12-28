@@ -1698,7 +1698,22 @@ a.settings-option { text-decoration: none; }
 .next-review { display: grid; gap: 3px; font-size: 13px; line-height: 1.45; font-weight: 700; }
 .next-review > span { display: flex; gap: 5px; align-items: center; font-weight: 550; font-size: 12px; }
 .hero .next-review { color: var(--hero-title); margin-top: 12px; }
-.completion .next-review { justify-items: center; margin: -6px 0 20px; color: var(--accent); }
+.next-review { min-width: 0; max-width: 100%; text-align: start; background: transparent; padding: 0; }
+.next-review > .next-deck { font-size: inherit; }
+.next-deck { display: flex; align-items: center; min-width: 0; max-width: 100%; gap: 3px; padding: 4px 0; color: inherit; }
+.next-deck strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-deck svg { flex: none; }
+.next-deck:hover strong { text-decoration: underline; }
+.deck-detail-banner .next-review { margin-top: 12px; position: relative; color: var(--ink); }
+@media (max-height: 680px) {
+  .completion:has(.completion-schedule) .completion-art { height: 105px; }
+  .completion:has(.completion-schedule) .completion-art .mascot { width: 119px; }
+  .completion:has(.completion-schedule) h1 { margin-bottom: 6px; }
+}
+.deck-detail-banner .next-review + .detail-foot { margin-top: 14px; }
+.completion-schedule { display: flex; justify-content: center; gap: 12px; margin: -6px 0 20px; width: 100%; }
+.completion-schedule .next-review { flex: 1; justify-items: center; color: var(--accent); }
+.completion-schedule .next-review + .next-review { border-inline-start: 1px solid #a08bbc55; padding-left: 10px; }
 .review-page .flashcard.flipped { margin-top: 18px; }
 .review-page > p[role=status] { margin: 10px 0 0; font-size: 13px; text-align: center; color: var(--accent); }
 @media (max-height: 740px) {

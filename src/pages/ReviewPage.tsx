@@ -14,6 +14,8 @@ export function ReviewPage({
   logs,
   token,
   next,
+  earlier,
+  openDeck,
   hasRemaining,
   selectedChoice,
   typedAnswer,
@@ -43,6 +45,8 @@ export function ReviewPage({
   logs: ReviewLog[];
   token?: string;
   next?: Upcoming;
+  earlier?: Upcoming;
+  openDeck?: (id: string) => void;
   hasRemaining: boolean;
   selectedChoice?: string;
   typedAnswer?: string;
@@ -98,6 +102,8 @@ export function ReviewPage({
         onMissedPractice={onMissedPractice}
         onCalendar={onCalendar}
         next={next}
+        earlier={earlier}
+        openDeck={openDeck}
         hasRemaining={hasRemaining}
         onRemaining={restart}
         onStats={onStats}
