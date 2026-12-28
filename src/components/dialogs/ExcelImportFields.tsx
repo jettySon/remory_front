@@ -42,7 +42,7 @@ export function ExcelImportFields({
       <div id="bulk-workbook-hint" className="field-hint">
         <span>{t('import.excelHint')}</span>
         <span>
-          <strong>{t('import.order')}</strong> {fields.map((field) => t(field)).join(' → ')}
+          <strong>{t('import.order')}</strong> {fields.map(field => t(field === 'cards.field.example' ? 'cards.field.optionalExample' : field)).join(' → ')}
         </span>
       </div>
       <div className="workbook-picker">

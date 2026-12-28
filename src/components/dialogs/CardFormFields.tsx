@@ -28,9 +28,9 @@ export function CardFormFields({
     <>
       {labels.map((label, index) => (
         <label key={label}>
-          {t(label)}
+          {t(label === 'cards.field.example' ? 'cards.field.optionalExample' : label)}
           <Field as="textarea"
-            required
+            required={label !== 'cards.field.example'}
             disabled={saving}
             rows={index === 0 ? 2 : 1}
             value={values[index] ?? ''}
@@ -60,7 +60,7 @@ export function CardFormFields({
           <strong>{values[0]}</strong>
           {kind === 'choice' && <p>{values.slice(1, 4).filter(Boolean).join(' · ')}</p>}
           <p>{kind === 'cloze' ? values[0]?.replace('___', () => values[1] || '___') : values[1]}</p>
-          {kind === 'word' && <p>{values[2]}</p>}
+          {kind === 'word' && values[2] && <p>{values[2]}</p>}
         </div>
       )}
     </>

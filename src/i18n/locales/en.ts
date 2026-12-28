@@ -3,6 +3,8 @@ import type { MessageKey } from './ko';
 const messages = {
   'cards.continue': "Save & add another",
   'cards.savedNext': "Saved {count} · Add your next card",
+  'cards.field.optionalExample': "Example sentence (optional)",
+  'cards.error.wordColumns': "Enter the word and meaning in two columns. A third column for an example is optional.",
   'review.resume': "Resume",
   'review.progress': "{done} done · {left} left",
   'review.unchanged': "Your review schedule stays the same.",

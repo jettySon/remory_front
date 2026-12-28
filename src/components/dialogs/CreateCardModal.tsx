@@ -155,7 +155,7 @@ export function CreateCardModal({
                 <div id="bulk-cards-hint" className="field-hint">
                   <span>{t('import.pasteHint')}</span>
                   <span>
-                    <strong>{t('import.order')}</strong> {fields.map((field) => t(field)).join(' → ')}
+                    <strong>{t('import.order')}</strong> {fields.map(field => t(field === 'cards.field.example' ? 'cards.field.optionalExample' : field)).join(' → ')}
                   </span>
                 </div>
                 <Field as="textarea"

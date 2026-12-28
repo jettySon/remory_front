@@ -1,6 +1,8 @@
 const ko = {
   'cards.continue': "저장 후 계속 추가",
   'cards.savedNext': "{count}장 저장 완료 · 다음 카드를 입력하세요",
+  'cards.field.optionalExample': "예문 (선택)",
+  'cards.error.wordColumns': "단어와 뜻 두 열을 입력해 주세요. 세 번째 열에 예문을 추가할 수 있어요.",
   'review.resume': "이어서 학습하기",
   'review.progress': "{done}장 완료 · {left}장 남음",
   'review.unchanged': "기존 복습 일정은 그대로예요.",

@@ -25,7 +25,11 @@ export function useExcelImport(kind: CardKind) {
   const hasMatchingHeader =
     firstRow !== undefined &&
     languages.some(({ value }) =>
-      fields.every((field, index) => readCellText(firstRow[index] ?? null) === translators[value](field)),
+      fields.every((field, index) => {
+        const heading = readCellText(firstRow[index] ?? null);
+        return heading === translators[value](field) || (field === 'cards.field.example'
+          && (!heading || heading === translators[value]('cards.field.optionalExample')));
+      }),
     ) &&
     firstRow.slice(fields.length).every((cell) => !readCellText(cell));
   const skipHeader = headerOverride ?? hasMatchingHeader;

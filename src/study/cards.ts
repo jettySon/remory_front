@@ -12,8 +12,10 @@ export type BulkRow = { line: number; values: string[] };
 
 export function validateDraft(kind: CardKind, values: string[]): Message | undefined {
   const fieldCount = cardFields[kind].fields.length;
-  if (values.length !== fieldCount) return ['cards.error.columns', { count: fieldCount }];
-  if (values.some((value) => !value.trim())) return ['cards.error.empty'];
+  if (kind === 'word') {
+    if (values.length < 2 || values.length > 3) return ['cards.error.wordColumns'];
+  } else if (values.length !== fieldCount) return ['cards.error.columns', { count: fieldCount }];
+  if (values.some((value, i) => !(kind === 'word' && i === 2) && !value.trim())) return ['cards.error.empty'];
   if (kind === 'cloze' && values[0].split('___').length !== 2) return ['cards.error.cloze'];
   if (kind === 'choice' && new Set(values.slice(1).map((value) => value.trim())).size !== 3) {
     return ['cards.error.choice'];
@@ -22,7 +24,7 @@ export function validateDraft(kind: CardKind, values: string[]): Message | undef
 
 export function makeDraft(kind: CardKind, values: string[]): CardDraft {
   const [front, back, third, fourth] = values.map((value) => value.trim());
-  if (kind === 'word') return { kind, front, back: back + '\n\n' + third };
+  if (kind === 'word') return { kind, front, back: third ? back + '\n\n' + third : back };
   if (kind === 'cloze') {
     return { kind, front, back: front.replace('___', () => back) };
   }
@@ -52,7 +54,7 @@ export function readCardEditFields(card: StudyCard): CardEditFields {
         values: [card.front, card.back.slice(0, separator), card.back.slice(separator + 2)],
       };
     }
-    return { kind: 'basic', labels: ['cards.field.word', 'cards.field.meaningExample'], values: [card.front, card.back] };
+    return { kind: 'word', values: [card.front, card.back, ''] };
   }
 
   if (card.kind === 'cloze') {
@@ -77,8 +79,6 @@ export function getTypeableAnswer(card: StudyCard): { expected: string; context?
   if (kind === 'word') return { expected: values[1], context: values[2] };
   if (kind === 'cloze') return { expected: values[1], context: card.back };
 
-  // Older word cards without a separate example can still be compared.
-  if (card.kind === 'word' && card.back.trim()) return { expected: card.back };
   return undefined;
 }
 

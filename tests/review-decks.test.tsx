@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { LanguageProvider } from '../src/i18n/LanguageProvider';
 import { useReviewSession } from '../src/hooks/useReviewSession';
-import { makeDraft } from '../src/study/cards';
+import { makeDraft, readCardEditFields, makeCardEdit, validateDraft } from '../src/study/cards';
 import type { Deck, StudyCard } from '../src/types';
 
 const mocked = vi.hoisted(() => ({ study: vi.fn() }));
@@ -658,4 +658,19 @@ it('retains sessions written by another tab for a different deck', async () => {
   }]));
   await rememberCurrent();
   expect(JSON.parse(localStorage.getItem(key)!).map((s: {deckId: string}) => s.deckId)).toEqual(['b', 'a']);
+});
+
+describe('optional word examples', () => {
+  it('accepts mixed rows and allows adding or clearing examples without changing type', () => {
+    expect(validateDraft('word', ['invoice','청구서'])).toBeUndefined();
+    expect(validateDraft('word', ['invoice','청구서','  '])).toBeUndefined();
+    expect(validateDraft('word', ['invoice','', 'example'])).toBeTruthy();
+    expect(validateDraft('word', ['a','b','c','d'])).toBeTruthy();
+    const word = { ...card('inv','a'), ...makeDraft('word', ['invoice','청구서']) };
+    expect(word.back).toBe('청구서');
+    expect(readCardEditFields(word)).toEqual({kind:'word', values:['invoice','청구서','']});
+    const edit = makeCardEdit(word, 'word', ['invoice','청구서','An invoice.']);
+    expect(readCardEditFields({...word, ...edit}).values[2]).toBe('An invoice.');
+    expect(makeCardEdit(word,'word',['invoice','청구서','']).back).toBe('청구서');
+  });
 });
