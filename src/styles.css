@@ -1670,9 +1670,23 @@ a.settings-option { text-decoration: none; }
 }
 
 /* Card entry and the next review */
-.floating-add.add-to-deck {
-  width: auto; padding: 0 16px 0 11px; display: flex; align-items: center; gap: 4px;
-  font-size: 13px; font-weight: 700;
+/* Keep card creation in the toolbar, outside the search field and list actions. */
+.deck-detail-toolbar:has(.add-to-deck) {
+  position: sticky; top: 0; z-index: 2; gap: 8px; padding-block: 6px;
+  margin-block: -6px 8px; background: #fffafc;
+}
+[data-theme="dark"] .deck-detail-toolbar:has(.add-to-deck) { background: var(--night-panel); }
+.app-scroll:has(.add-to-deck) { scroll-padding-top: 62px; }
+.add-to-deck {
+  display: flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto;
+  min-height: 44px; padding: 6px 12px; color: white; background: #71518f;
+  font-size: 13px; font-weight: 700; border-radius: 16px; overflow-wrap: anywhere;
+}
+.add-to-deck svg { flex: none; }
+.add-to-deck:disabled { opacity: .55; }
+@media (max-width: 350px) {
+  .deck-detail-toolbar:has(.add-to-deck) { gap: 4px; }
+  .add-to-deck { padding-inline: 7px; }
 }
 .toast[role=status] { pointer-events: none; }
 .modal-layer:not([data-closing]) ~ .toast[role=status] { display: none; }

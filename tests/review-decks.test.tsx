@@ -158,7 +158,10 @@ describe('deck-scoped review', () => {
     await click(node.querySelector('.modal-head button'));
 
     await click([...node.querySelectorAll('.deck-tile')].find((button) => button.textContent?.includes('Development')));
-    await click(node.querySelector('.soft-create'));
+    expect(node.querySelector('.floating-add')).toBeNull();
+    expect(node.querySelectorAll('.deck-detail-toolbar .add-to-deck')).toHaveLength(1);
+    expect(node.querySelector('.soft-create')).toBeNull();
+    await click(node.querySelector('.add-to-deck'));
     expect(node.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('카드 추가');
     expect(node.querySelector('[role="dialog"] .select-trigger')?.textContent).toContain('Development');
   });
@@ -443,13 +446,13 @@ describe('deck-scoped review', () => {
 });
 
 describe('continuous entry, review guidance and resuming', () => {
-  it('opens the selected deck from the floating action and clears only after a successful save', async () => {
+  it('opens the selected deck from the toolbar and clears only after a successful save', async () => {
     const createCards = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
     const original = mocked.study.getMockImplementation()!;
     mocked.study.mockImplementation(() => ({ ...original(), createCards }));
     await render();
     await click([...node.querySelectorAll('.deck-tile')].find(button => button.textContent?.includes('Development')));
-    await click(node.querySelector('.floating-add'));
+    await click(node.querySelector('.add-to-deck'));
     expect(node.querySelector('[role=dialog] .select-trigger')?.textContent).toContain('Development');
     const fields = [...node.querySelectorAll<HTMLTextAreaElement>('textarea')];
     await act(async () => {

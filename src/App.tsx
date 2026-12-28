@@ -504,15 +504,14 @@ export default function App() {
           </>
         )}
       </main>
-      {!restoreError && page !== 'calendar' && page !== 'stats' && page !== 'review' && (
+      {!restoreError && (page === 'home' || page === 'decks') && (
         <button
-          className={page === 'deck-detail' ? 'floating-add add-to-deck' : 'floating-add'}
+          className="floating-add"
           disabled={saving}
-          onClick={() => page === 'deck-detail' ? setModal('card') : openDeckEditor()}
-          aria-label={t(page === 'deck-detail' ? 'cards.add' : 'decks.new')}
+          onClick={() => openDeckEditor()}
+          aria-label={t('decks.new')}
         >
           <Plus size={21} />
-          {page === 'deck-detail' && t('cards.add')}
         </button>
       )}
       {modalState && (

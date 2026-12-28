@@ -68,6 +68,9 @@ export function DeckDetailPage({
     <div className="page">
       <div className="deck-detail-toolbar">
         <button className="back-link" onClick={back}><ArrowLeft size={19} /> {t('nav.decks')}</button>
+        <button className="add-to-deck" type="button" onClick={onAdd} disabled={saving}>
+          <Plus size={17} aria-hidden="true" /> {t('cards.add')}
+        </button>
         <div className="deck-manage-actions">
           <button type="button" aria-label={t('decks.edit')} title={t('decks.edit')} disabled={saving} onClick={onEditDeck}>
             <Pencil size={18} aria-hidden="true" />
@@ -177,12 +180,6 @@ export function DeckDetailPage({
           <p>{t('cards.empty')}</p>
         </div>
       )}
-      <button className="soft-create" onClick={onAdd}>
-        <span>
-          <Plus size={20} />
-        </span>
-        {t('cards.add')} <ArrowRight size={18} />
-      </button>
     </div>
   );
 }
