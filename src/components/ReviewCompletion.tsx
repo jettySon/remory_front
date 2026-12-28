@@ -1,11 +1,14 @@
 import { CalendarDays, ChartNoAxesColumn, Flower2, Layers3, Repeat2, RotateCcw, Sparkles } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageProvider';
 import type { ReviewMode } from '../types';
+import { NextReview, type Upcoming } from './NextReview';
 import { Mascot } from './Illustrations';
 
 type Props = {
   deckTitle?: string;
   total: number;
+  next?: Upcoming;
+  hasRemaining: boolean;
   missedCount: number;
   mode: ReviewMode;
   hasNewCards: boolean;
@@ -18,7 +21,7 @@ type Props = {
 };
 
 export function ReviewCompletion({
-  deckTitle, total, missedCount, mode, hasNewCards, saving, onMissedPractice, onCalendar, onRemaining, onStats, onFreeReview,
+  deckTitle, total, next, hasRemaining, missedCount, mode, hasNewCards, saving, onMissedPractice, onCalendar, onRemaining, onStats, onFreeReview,
 }: Props) {
   const { t } = useLanguage();
   const canRetry = mode === 'scheduled' && missedCount > 0;
@@ -27,7 +30,7 @@ export function ReviewCompletion({
     : { label: t('review.openCalendar'), icon: CalendarDays, run: onCalendar };
   const shortcuts = {
     scheduled: [
-      { label: t(hasNewCards ? 'review.remainingStudy' : 'review.checkRemaining'), icon: Layers3, run: onRemaining },
+      ...(hasRemaining ? [{ label: t(hasNewCards ? 'review.remainingStudy' : 'review.checkRemaining'), icon: Layers3, run: onRemaining }] : []),
       { label: t('review.free'), icon: Repeat2, run: onFreeReview },
     ],
     focus: [{ label: t('stats.title'), icon: ChartNoAxesColumn, run: onStats }],
@@ -50,6 +53,7 @@ export function ReviewCompletion({
         <span>{t(hasNewCards ? 'review.studiedCount' : 'review.completedCount', { count: total })}</span>
         <Sparkles size={15} aria-hidden="true" />
       </div>
+      {next && <NextReview next={next} />}
       <div className="completion-actions">
         <button className="big-primary completion-primary" type="button" onClick={primary.run} disabled={saving}>
           <primary.icon size={18} aria-hidden="true" />

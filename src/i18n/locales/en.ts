@@ -3,6 +3,13 @@ import type { MessageKey } from './ko';
 const messages = {
   'cards.continue': "Save & add another",
   'cards.savedNext': "Saved {count} · Add your next card",
+  'review.unchanged': "Your review schedule stays the same.",
+  'review.estimate': "Estimated time to next review",
+  'review.noEstimate': "Review estimates unavailable.",
+  'review.inMinutes': "{count} min",
+  'review.inHours': "{count} hr",
+  'review.inDays': ["{count} day","{count} days"],
+  'home.dueCount': ["{count} card to study", "{count} cards to study"],
   'google.continue': 'Continue with Google',
   'google.loading': "Preparing Google sign-in…",
   'google.unavailable': "Couldn’t load Google sign-in. Check your connection and try again.",

@@ -3,6 +3,13 @@ import type { MessageKey } from './ko';
 const messages = {
   'cards.continue': "保存并继续添加",
   'cards.savedNext': "已保存 {count} 张，可继续添加",
+  'review.unchanged': "原复习计划保持不变。",
+  'review.estimate': "距下次复习的预计时间",
+  'review.noEstimate': "暂时无法获取预计间隔。",
+  'review.inMinutes': "{count} 分钟后",
+  'review.inHours': "{count} 小时后",
+  'review.inDays': "{count} 天后",
+  'home.dueCount': '待学习的卡片 {count} 张',
   'google.continue': '使用 Google 继续',
   'google.loading': "正在准备 Google 登录…",
   'google.unavailable': "无法加载 Google 登录，请检查连接后重试。",

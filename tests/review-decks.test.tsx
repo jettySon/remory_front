@@ -469,4 +469,41 @@ describe('continuous entry, review guidance and resuming', () => {
     await click(byText('일괄 등록'));
     expect(byText('저장 후 계속 추가')).toBeUndefined();
   });
+
+  it('distinguishes first intervals from practice and hides remaining work after the final rating', async () => {
+    data = { decks: [decks[0]], cards: [{ ...card('first', 'a'), repetitions: 0 }] };
+    record.mockImplementationOnce(async () => {
+      data.cards = [card('first', 'a', false)];
+      return true;
+    });
+    await render(); await click(byText('학습하기')); await click(byText('정답 확인하기'));
+    expect([...node.querySelectorAll('.rating strong')].map(el => el.textContent))
+      .toEqual(['10분 후','1일 후','3일 후','7일 후']);
+    await click(node.querySelector('.rating-good'));
+    expect(byText('남은 학습')).toBeUndefined();
+    expect(node.querySelector('.completion .next-review time')?.getAttribute('datetime')).toBe('2035-01-01T00:00:00.000Z');
+    await click(byText('홈'));
+    expect(node.querySelector('.hero .next-review time')).toBeTruthy();
+    await click(byText('복습')); await click(byText('정답 확인하기'));
+    expect(node.textContent).toContain('기존 복습 일정은 그대로예요.');
+    expect(node.querySelector('.rating strong')).toBeNull();
+  });
+
+  it('updates a resting home screen at the next due time and groups the nearest minute', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-28T00:00:00Z'));
+      data = { decks: [decks[0]], cards: [10, 20, 80].map(n => ({
+        ...card('card-' + n, 'a'), dueAt: new Date(Date.now() + n * 1000).toISOString(),
+      })) };
+      await render();
+      expect(node.querySelector('.next-review')?.textContent).toContain('카드 2장');
+      expect(node.querySelector('.hero-action')?.textContent).toBe('반복 학습');
+      await act(async () => { await vi.advanceTimersByTimeAsync(10100); });
+      expect(node.querySelector('.hero-action')?.textContent).toBe('복습하기');
+      expect(node.querySelector('.next-review')?.textContent).toContain('카드 1장');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

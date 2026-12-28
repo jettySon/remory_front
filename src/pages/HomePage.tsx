@@ -7,6 +7,7 @@ import { SectionHeading } from '../components/SectionHeading';
 import { StatsShortcut } from '../components/StatsShortcut';
 import { type DailyCounts, weekDays } from '../study/insights';
 import { isDue, today } from '../study/review';
+import { NextReview, type Upcoming } from '../components/NextReview';
 import type { Deck, Page, StudyCard } from '../types';
 
 function WeekRow({ activity }: { activity?: DailyCounts }) {
@@ -32,6 +33,7 @@ function WeekRow({ activity }: { activity?: DailyCounts }) {
 
 export function HomePage({
   decks,
+  next,
   cards,
   newCardIds,
   activity,
@@ -42,6 +44,7 @@ export function HomePage({
   onCreate,
 }: {
   decks: Deck[];
+  next?: Upcoming;
   cards: StudyCard[];
   newCardIds: ReadonlySet<string>;
   activity?: DailyCounts;
@@ -57,6 +60,9 @@ export function HomePage({
   const hasNewCards = dueCards.some((card) => newCardIds.has(card.id));
   const completed = activity?.[today()]?.total ?? 0;
   const hasCards = cards.length > 0;
+  const hint = hasDueCards
+    ? t('home.dueCount', { count: dueCards.length })
+    : t(hasCards ? 'home.noScheduled' : 'home.firstHint');
   const actionLabel = hasCards ? t('review.free') : decks.length ? t('cards.addFirst') : t('decks.create');
   return (
     <div className="page home-page">
@@ -74,13 +80,8 @@ export function HomePage({
             <h1 id="home-hero-title" lang={hasCards ? undefined : 'en'}>
               {hasCards ? t(hasNewCards ? 'home.todayStudy' : 'home.todayReview') : <>Little by <span>little.</span></>}
             </h1>
-            <p>
-              {hasDueCards
-                ? t(hasNewCards ? 'home.studyHint' : 'home.reviewHint')
-                : hasCards
-                  ? t('home.noScheduled')
-                  : t('home.firstHint')}
-            </p>
+            <p>{hint}</p>
+            {next && <NextReview next={next} />}
           </div>
           <button
             className="hero-action"

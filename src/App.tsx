@@ -18,6 +18,7 @@ import { SettingsModal } from './components/dialogs/SettingsModal';
 import { AccountDeletionForm } from './components/AccountDeletionForm';
 import { LaunchSplash } from './components/LaunchSplash';
 import { Modal, ModalLayer } from './components/Modal';
+import { useReviewSchedule } from './hooks/useReviewSchedule';
 import { useReviewSession } from './hooks/useReviewSession';
 import { useStoredState } from './hooks/useStoredState';
 import { useStudyData } from './hooks/useStudyData';
@@ -80,6 +81,7 @@ export default function App() {
     }
     return Number.isFinite(earliest) ? earliest : null;
   }, [cards]);
+  const schedule = useReviewSchedule(cards);
   const review = useReviewSession(cards, study.recordReview, newCardIds);
   const date = new Date();
   const weekStart = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 6);
@@ -372,6 +374,7 @@ export default function App() {
             >
               {page === 'home' && (
                 <HomePage
+                  next={schedule.next}
                   decks={decks}
                   cards={cards}
                   newCardIds={newCardIds}
@@ -408,6 +411,10 @@ export default function App() {
               )}
               {page === 'review' && (
                 <ReviewPage
+                  token={token}
+                  logs={studyLogs}
+                  next={schedule.next}
+                  hasRemaining={schedule.dueCount > 0}
                   key={`${review.sessionId}-${review.current?.id ?? 'empty'}`}
                   current={review.current}
                   lastReview={review.current ? lastReviewByCard.get(review.current.id) : undefined}

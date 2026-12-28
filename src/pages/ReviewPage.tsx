@@ -7,8 +7,14 @@ import { ReviewCompletion } from '../components/ReviewCompletion';
 import { ReviewAnswerFeedback, ReviewAnswerInput } from '../components/ReviewAnswerInput';
 import { cardFields, getTypeableAnswer } from '../study/cards';
 import type { DeckTheme, Rating, ReviewLog, ReviewMode, StudyCard } from '../types';
+import { useReviewIntervals, ratings, formatInterval } from '../hooks/useReviewIntervals';
+import type { Upcoming } from '../components/NextReview';
 
 export function ReviewPage({
+  logs,
+  token,
+  next,
+  hasRemaining,
   current,
   lastReview,
   theme,
@@ -32,6 +38,10 @@ export function ReviewPage({
   onFreeReview,
   emptyAction,
 }: {
+  logs: ReviewLog[];
+  token?: string;
+  next?: Upcoming;
+  hasRemaining: boolean;
   current?: StudyCard;
   lastReview?: ReviewLog;
   theme?: DeckTheme;
@@ -56,6 +66,7 @@ export function ReviewPage({
   emptyAction?: { label: string; onClick: () => void };
 }) {
   const { t } = useLanguage();
+  const intervals = useReviewIntervals(mode === 'scheduled' && !finished ? current : undefined, token, logs);
   const [choice, setChoice] = useState<string>();
   const [answerEntry, setAnswerEntry] = useState<'closed' | 'open' | 'revealed'>('closed');
   const [enteredAnswer, setEnteredAnswer] = useState<string>();
@@ -82,6 +93,8 @@ export function ReviewPage({
         saving={saving}
         onMissedPractice={onMissedPractice}
         onCalendar={onCalendar}
+        next={next}
+        hasRemaining={hasRemaining}
         onRemaining={restart}
         onStats={onStats}
         onFreeReview={onFreeReview}
@@ -134,9 +147,7 @@ export function ReviewPage({
       <div className="progress-track">
         <div style={{ width: `${((progress + 1) / total) * 100}%` }} />
       </div>
-      <p className="review-instruction">
-        {t(instruction)}
-      </p>
+      {!flipped && <p className="review-instruction">{t(instruction)}</p>}
       <button
         className={`flashcard ${theme ?? ''} ${flipped ? 'flipped' : ''}`}
         ref={answerCard}
@@ -165,13 +176,12 @@ export function ReviewPage({
           {(lastReview || current.repetitions === 0) && <CardReviewHistory review={lastReview} />}
         </span>
       </button>
-      {choices.length > 0 && (
+      {!flipped && choices.length > 0 && (
         <div className="review-options" aria-label={t('review.choices')}>
           {choices.map((option) => (
             <button
               type="button"
               key={option}
-              disabled={flipped}
               aria-pressed={choice === option}
               onClick={() => {
                 setChoice(option);
@@ -197,7 +207,7 @@ export function ReviewPage({
       ) : !flipped ? (
         <div className={canType ? 'review-reveal-actions' : undefined}>
           <button className="big-primary reveal-btn" type="button" onClick={flipCard}>
-            {t('review.showAnswer')} <ArrowRight size={19} aria-hidden="true" />
+            {t('review.showAnswer')}  <ArrowRight size={19} aria-hidden="true" />
           </button>
           {canType && (
             <button className="review-type-answer" type="button" onClick={() => setAnswerEntry('open')}>
@@ -208,8 +218,12 @@ export function ReviewPage({
       ) : (
         <div className="rating-section">
           <p>{t(ratingPrompt)}</p>
+          <div className="interval-caption">
+            {mode !== 'scheduled' ? t('review.unchanged')
+              : intervals.failed ? t('review.noEstimate') : t('review.estimate')}
+          </div>
           <div className="rating-grid">
-            {(['again', 'hard', 'good', 'easy'] as Rating[]).map((r) => (
+            {ratings.map((r) => (
               <button
                 className={`rating rating-${r}`}
                 key={r}
@@ -220,6 +234,8 @@ export function ReviewPage({
                 <small>
                   {t(`review.hint.${r}`)}
                 </small>
+                {intervals.loading && <strong aria-hidden="true">…</strong>}
+                {intervals.seconds && <strong>{formatInterval(intervals.seconds[r], t)}</strong>}
               </button>
             ))}
           </div>

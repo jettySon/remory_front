@@ -1689,3 +1689,28 @@ a.settings-option { text-decoration: none; }
 .save-another { background: #eee5f8; color: #684b87; }
 [data-theme=dark] .save-another { background: #493a5a; color: #f6edff; }
 .card-create-form textarea { scroll-margin-bottom: 95px; }
+.interval-caption {
+  text-align: center; margin: 0 0 10px; color: var(--accent); font-size: 12px; font-weight: 600;
+}
+.rating-section > p:first-child { margin-bottom: 6px; }
+.rating > strong { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 750; }
+.rating { min-height: 82px; gap: 5px; }
+.next-review { display: grid; gap: 3px; font-size: 13px; line-height: 1.45; font-weight: 700; }
+.next-review > span { display: flex; gap: 5px; align-items: center; font-weight: 550; font-size: 12px; }
+.hero .next-review { color: var(--hero-title); margin-top: 12px; }
+.completion .next-review { justify-items: center; margin: -6px 0 20px; color: var(--accent); }
+.review-page .flashcard.flipped { margin-top: 18px; }
+.review-page > p[role=status] { margin: 10px 0 0; font-size: 13px; text-align: center; color: var(--accent); }
+@media (max-height: 740px) {
+  .review-page .review-top { margin: 0 0 10px; }
+  .review-page .review-top h1 { font-size: 20px; margin: 3px 0 0; }
+  .review-page .flashcard { min-height: 172px; padding: 13px 16px; }
+  .review-page .flashcard.flipped { margin-top: 10px; }
+  .review-page .flashcard-content { gap: 6px; }
+  .review-page .flashcard-emoji { display: none; }
+  .review-page .rating-section > p { margin: 9px 0 4px; }
+  .review-page .review-instruction { margin: 9px 0; }
+  .review-page .reveal-btn { margin-top: 4px; }
+  .review-page .review-options { margin: 8px 0; gap: 5px; }
+  .review-page .review-options button { min-height: 38px; padding: 6px 10px; }
+}

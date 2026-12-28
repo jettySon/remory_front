@@ -3,6 +3,13 @@ import type { MessageKey } from './ko';
 const messages = {
   'cards.continue': "保存して続ける",
   'cards.savedNext': "{count}枚保存しました。次のカードを入力してください",
+  'review.unchanged': "復習予定は変わりません。",
+  'review.estimate': "次回の復習までの目安",
+  'review.noEstimate': "復習間隔を取得できませんでした。",
+  'review.inMinutes': "{count}分後",
+  'review.inHours': "{count}時間後",
+  'review.inDays': "{count}日後",
+  'home.dueCount': '学習するカード {count}枚',
   'google.continue': 'Google で続行',
   'google.loading': "Googleログインを準備しています…",
   'google.unavailable': "Googleログインを読み込めませんでした。接続を確認して、もう一度お試しください。",
