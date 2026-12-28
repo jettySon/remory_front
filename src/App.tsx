@@ -85,7 +85,7 @@ export default function App() {
   }, [cards]);
   const schedule = useReviewSchedule(cards, decks);
   const progressKey = restoring || restoreError ? undefined : progressKeyFor(account?.id);
-  const review = useReviewSession(cards, study.recordReview, newCardIds, progressKey);
+  const review = useReviewSession(cards, study.recordReview, newCardIds, progressKey, study.undoReview);
   const date = new Date();
   const weekStart = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 6);
   const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
@@ -445,6 +445,7 @@ export default function App() {
                 <ReviewPage
                   token={token}
                   logs={studyLogs}
+                  firstChoiceMissed={review.firstChoiceMissed}
                   selectedChoice={review.selectedChoice}
                   typedAnswer={review.typedAnswer}
                   next={deckNext ?? schedule.next}
@@ -506,6 +507,15 @@ export default function App() {
                 />
               )}
             </div>
+            {page === 'review' && review.lastRating && (
+              <div className="undo-review">
+                <span role="status">
+                  <strong>{review.lastRating.card.front}</strong>
+                  {t(`review.rating.${review.lastRating.rating}`)}
+                </span>
+                <button type="button" disabled={saving} onClick={review.undo}>{t('review.undo')}</button>
+              </div>
+            )}
             <BottomNav page={page} onNavigate={navigate} />
           </>
         )}

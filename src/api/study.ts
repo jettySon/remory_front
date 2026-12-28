@@ -32,6 +32,10 @@ export const deleteStudyCard = (token: string, cardId: string) =>
 export const saveReview = (token: string, review: NewReview) =>
   request<{ progress: ReviewProgress; review: ReviewLog }>('/study/reviews', 'POST', token, review);
 
+export const undoSavedReview = (token: string, cardId: string, id: string) =>
+  request<{ progress: ReviewProgress; latest?: ReviewLog | null }>(
+    `/study/cards/${encodeURIComponent(cardId)}/reviews/${encodeURIComponent(id)}`, 'DELETE', token);
+
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 export function activityPath(from: string, to: string) {

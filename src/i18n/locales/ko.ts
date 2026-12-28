@@ -5,6 +5,8 @@ const ko = {
   'cards.error.wordColumns': "단어와 뜻 두 열을 입력해 주세요. 세 번째 열에 예문을 추가할 수 있어요.",
   'review.resumeFree': "반복 이어하기 · {count}장 남음",
   'review.restartFree': "전체 {count}장 처음부터",
+  'review.undo': "실행 취소",
+  'review.recommendAgain': "처음 고른 답이 틀렸어요. ‘다시’를 추천해요.",
   'review.resume': "이어서 학습하기",
   'review.progress': "{done}장 완료 · {left}장 남음",
   'review.unchanged': "기존 복습 일정은 그대로예요.",

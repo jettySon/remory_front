@@ -8,6 +8,7 @@ export function useReviewSession(
   recordReview: (cardId: string, rating: Rating, mode: ReviewMode, id: string, firstRecall?: FirstRecall) => Promise<boolean>,
   newCardIds: ReadonlySet<string>,
   storageKey?: string,
+  undoReview?: (id: string, before: StudyCard) => Promise<boolean>,
 ) {
   const [sessionId, setSessionId] = useState(0);
   const [owner, setOwner] = useState(storageKey);
@@ -25,6 +26,16 @@ export function useReviewSession(
   function updateActive(update: (previous: ReviewProgress) => ReviewProgress) {
     setSessions(([active, ...rest]) => [update(active), ...rest]);
   }
+  const [last, setLast] = useState<{
+    id: string; rating: Rating; card: StudyCard; previous: ReviewProgress;
+    typedAnswer?: string; expires: number;
+  }>();
+  const undoing = useRef(false);
+  useEffect(() => {
+    if (!last) return;
+    const timer = window.setTimeout(() => setLast(undefined), Math.max(0, last.expires - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [last]);
   const [typedAnswer, setTypedAnswer] = useState<string>();
   const { queue, progress, mode, deckId, hasNewCards, flipped, missed: missedCardIds } = state;
   const current = available.get(queue[progress]);
@@ -36,6 +47,7 @@ export function useReviewSession(
     if (storageKey === owner) return;
     reviewAttempt.current = null;
     setTypedAnswer(undefined);
+    setLast(undefined);
     setOwner(storageKey);
     setSessions(loadProgress(storageKey, available));
   }, [storageKey, owner, available]);
@@ -61,7 +73,8 @@ export function useReviewSession(
   }, [owner, storageKey, sessions, available]);
 
   function activate(next: ReviewProgress) {
-    if (state === next) return;
+    if (state === next || undoing.current) return;
+    setLast(undefined);
     setSessionId(previous => previous + 1);
     reviewAttempt.current = null;
     setTypedAnswer(undefined);
@@ -138,8 +151,24 @@ export function useReviewSession(
     });
   }
 
+  async function undo() {
+    if (!undoReview || !last || owner !== storageKey || reviewAttempt.current || undoing.current
+        || Date.now() >= last.expires) return;
+    undoing.current = true;
+    try {
+      if (!await undoReview(last.id, last.card)) return;
+      setLast(undefined);
+      setTypedAnswer(last.typedAnswer);
+      setSessionId(value => value + 1);
+      updateActive(() => last.previous);
+    } finally {
+      undoing.current = false;
+    }
+  }
+
   async function rate(rating: Rating) {
-    if (!current || !flipped || reviewAttempt.current?.saving) return;
+    if (!current || !flipped || reviewAttempt.current?.saving || undoing.current) return;
+    setLast(undefined);
     const selfReport = rating === 'again' ? 'self_missed' : 'self_recalled';
     const measuredRecall = current.choices?.length ? state.firstChoice : selfReport;
     const firstRecall = mode === 'scheduled' ? measuredRecall : undefined;
@@ -153,6 +182,10 @@ export function useReviewSession(
     } finally {
       attempt.saving = false;
     }
+    if (undoReview) setLast({
+      id: attempt.id, rating: attempt.rating, card: current, previous: state,
+      typedAnswer, expires: Date.now() + 5000,
+    });
     const missed = mode === 'scheduled' && (attempt.rating === 'again' || attempt.firstRecall === 'choice_incorrect');
     reviewAttempt.current = null;
     setTypedAnswer(undefined);
@@ -186,6 +219,9 @@ export function useReviewSession(
     startFree,
     flip,
     rate,
+    undo,
+    lastRating: owner === storageKey ? last : undefined,
+    firstChoiceMissed: state.firstChoice === 'choice_incorrect',
     pendingRating: reviewAttempt.current?.rating,
   };
 }

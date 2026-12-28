@@ -22,6 +22,7 @@ import {
   saveCards,
   saveDeck,
   saveReview,
+  undoSavedReview,
   type StudyData,
   type StudyLibrary,
 } from '../api/study';
@@ -30,7 +31,7 @@ import { progressKeyFor, progressPrefix, storeProgress } from '../study/reviewPr
 import { newStudyId } from '../study/review';
 import { nextReviewAt } from '../study/reviewScheduler';
 import { latestReviewsByCard } from '../study/latestReviews';
-import type { CardContent, CardDraft, Deck, DeckContent, FirstRecall, Rating, ReviewLog, ReviewMode } from '../types';
+import type { CardContent, CardDraft, Deck, DeckContent, FirstRecall, Rating, ReviewLog, ReviewMode, StudyCard } from '../types';
 
 type Connection = { session: Session; library: StudyLibrary };
 type StudyUpdate = (data: StudyData) => StudyData;
@@ -511,6 +512,33 @@ export function useStudyData() {
     return saved;
   }
 
+  async function undoReview(id: string, before: Pick<StudyCard, 'id' | 'dueAt' | 'repetitions'>) {
+    const saved = await updateStudy(
+      (data) => {
+        const last = data.logs.at(-1);
+        if (last?.id !== id || last.cardId !== before.id || !data.cards.some(card => card.id === before.id)) {
+          throw new MissingStudyItem('errors.studyConflict');
+        }
+        return {
+          ...data, logs: data.logs.slice(0, -1),
+          cards: data.cards.map(card => card.id === before.id && last.mode === 'scheduled'
+            ? { ...card, dueAt: before.dueAt, repetitions: before.repetitions } : card),
+        };
+      },
+      async token => {
+        const { progress, latest } = await undoSavedReview(token, before.id, id);
+        return library => ({
+          ...library,
+          cards: library.cards.map(card => card.id === progress.id ? { ...card, ...progress } : card),
+          latestReviews: [...(library.latestReviews ?? []).filter(item => item.cardId !== progress.id),
+            ...(latest ? [latest] : [])],
+        });
+      },
+    );
+    if (saved && connection) setActivityVersion(value => value + 1);
+    return saved;
+  }
+
   const { decks, cards } = connection?.library ?? guest.data;
   const studyLogs = useMemo(
     () => (connection ? [] : guest.data.logs.filter(isStudyLog)),
@@ -532,6 +560,7 @@ export function useStudyData() {
     editCard,
     deleteCard,
     recordReview,
+    undoReview,
     connect,
     connectGoogle,
     disconnect,

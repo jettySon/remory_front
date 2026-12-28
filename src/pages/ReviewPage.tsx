@@ -17,6 +17,7 @@ export function ReviewPage({
   earlier,
   openDeck,
   hasRemaining,
+  firstChoiceMissed,
   selectedChoice,
   typedAnswer,
   current,
@@ -48,6 +49,7 @@ export function ReviewPage({
   earlier?: Upcoming;
   openDeck?: (id: string) => void;
   hasRemaining: boolean;
+  firstChoiceMissed?: boolean;
   selectedChoice?: string;
   typedAnswer?: string;
   current?: StudyCard;
@@ -228,7 +230,7 @@ export function ReviewPage({
         </div>
       ) : (
         <div className="rating-section">
-          <p>{t(ratingPrompt)}</p>
+          <p>{t(firstChoiceMissed ? 'review.recommendAgain' : ratingPrompt)}</p>
           <div className="interval-caption">
             {mode !== 'scheduled' ? t('review.unchanged')
               : intervals.failed ? t('review.noEstimate') : t('review.estimate')}
@@ -237,6 +239,7 @@ export function ReviewPage({
             {ratings.map((r) => (
               <button
                 className={`rating rating-${r}`}
+                data-recommended={firstChoiceMissed && r === 'again' ? true : undefined}
                 key={r}
                 disabled={saving || Boolean(pendingRating && pendingRating !== r)}
                 onClick={() => rate(r)}

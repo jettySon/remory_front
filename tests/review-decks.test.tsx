@@ -700,3 +700,42 @@ it('offers both practice choices from the home picker after a reload', async () 
   await click(byText('전체 2장 처음부터'));
   expect(node.querySelector('.review-index')?.textContent).toContain('1 / 2');
 });
+
+describe('undo the most recent rating', () => {
+  it('restores the original choice on the final card and lets the learner re-rate', async () => {
+    const original = mocked.study.getMockImplementation()!;
+    const undoReview = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    mocked.study.mockImplementation(() => ({ ...original(), undoReview }));
+    data = { decks: [decks[0]], cards: [{ ...card('choice', 'a'), kind: 'choice', back: 'B', choices: ['A','B','C'] }] };
+    await render(); await click(node.querySelector('.hero-action')); await click(byText('A'));
+    expect(node.querySelector('.rating-again')?.getAttribute('data-recommended')).toBe('true');
+    await click(node.querySelector('.rating-easy')); await click(byText('실행 취소'));
+    expect(node.querySelector('.completion')).toBeTruthy();
+    await click(byText('실행 취소'));
+    expect(undoReview).toHaveBeenCalledWith(record.mock.calls[0][3], data.cards[0]);
+    expect(node.textContent).toContain('선택한 답 · A');
+    await click(node.querySelector('.rating-again'));
+    expect(record.mock.calls[1][3]).not.toBe(record.mock.calls[0][3]);
+    expect(record.mock.calls[1][4]).toBe('choice_incorrect');
+    expect(byText('놓친 카드 1장 다시 풀기')).toBeTruthy();
+  });
+
+  it('rewinds mid-session, removes the missed flag and expires after five seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const original = mocked.study.getMockImplementation()!;
+      mocked.study.mockImplementation(() => ({ ...original(), undoReview: vi.fn().mockResolvedValue(true) }));
+      data = { decks: [decks[0]], cards: [card('first','a'), card('second','a')] };
+      await render(); await click(node.querySelector('.hero-action'));
+      await click(byText('정답 확인하기')); await click(node.querySelector('.rating-again'));
+      expect(node.querySelector('.flashcard h2')?.textContent).toBe('second');
+      await click(byText('실행 취소'));
+      expect(node.querySelector('.flashcard h2')?.textContent).toBe('Answer for first');
+      await click(node.querySelector('.rating-good')); await rememberCurrent();
+      expect(byText('놓친 카드 1장 다시 풀기')).toBeUndefined();
+      expect(byText('실행 취소')).toBeTruthy();
+      await act(async () => { await vi.advanceTimersByTimeAsync(5010); });
+      expect(byText('실행 취소')).toBeUndefined();
+    } finally { vi.useRealTimers(); }
+  });
+});
