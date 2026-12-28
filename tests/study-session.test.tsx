@@ -38,6 +38,35 @@ beforeEach(()=>{
 afterEach(async()=>{await act(async()=>root.unmount());rememberSession(null);node.remove();});
 
 describe('study data with persistent sessions',()=>{
+  it('shows server estimates for an existing account card, then resumes after a reload', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const defaultFetch = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((path, options) => {
+      if (String(path).endsWith('/study')) return Promise.resolve(json({
+        decks: [deck()], latestReviews: [],
+        cards: [{ id: 'saved-card', deckId: 'deck-a', repetitions: 2, front: 'apple', back: '사과',
+          dueAt: '2000-01-01T00:00:00Z' }],
+      }));
+      if (String(path).includes('/study/activity')) return Promise.resolve(json({}));
+      if (String(path).endsWith('/study/cards/saved-card/intervals')) {
+        return Promise.resolve(json({ again: 120, hard: 21600, good: 432000, easy: 1209600 }));
+      }
+      return defaultFetch(path, options);
+    });
+    await render(<App />);
+    const click = async (selector: string) => act(async () => node.querySelector<HTMLElement>(selector)!.click());
+    await click('.hero-action');
+    await click('.reveal-btn');
+    expect([...node.querySelectorAll('.rating strong')].map(el => el.textContent))
+      .toEqual(['2분 후', '6시간 후', '5일 후', '14일 후']);
+    expect(localStorage.getItem('remory-review-v1:guest')).toBeNull();
+    await act(async () => root.unmount());
+    root = createRoot(node);
+    await render(<App />);
+    await click('.resume-inline');
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('사과');
+  });
+
   it('shows the themed splash until the saved library is ready, then opens the home screen',async()=>{
     localStorage.setItem('remory-theme', JSON.stringify('dark'));
     const defaultFetch = vi.mocked(fetch).getMockImplementation()!;

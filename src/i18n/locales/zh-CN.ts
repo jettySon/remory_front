@@ -3,6 +3,8 @@ import type { MessageKey } from './ko';
 const messages = {
   'cards.continue': "保存并继续添加",
   'cards.savedNext': "已保存 {count} 张，可继续添加",
+  'review.resume': "继续学习",
+  'review.progress': "已完成 {done} 张 · 剩余 {left} 张",
   'review.unchanged': "原复习计划保持不变。",
   'review.estimate': "距下次复习的预计时间",
   'review.noEstimate': "暂时无法获取预计间隔。",

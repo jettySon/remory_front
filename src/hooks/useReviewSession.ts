@@ -1,25 +1,48 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { isDue, newStudyId } from '../study/review';
+import { emptyProgress, loadProgress, reconcileProgress, storeProgress } from '../study/reviewProgress';
 import type { FirstRecall, Rating, ReviewMode, StudyCard } from '../types';
 
 export function useReviewSession(
   cards: StudyCard[],
   recordReview: (cardId: string, rating: Rating, mode: ReviewMode, id: string, firstRecall?: FirstRecall) => Promise<boolean>,
   newCardIds: ReadonlySet<string>,
+  storageKey?: string,
 ) {
   const [sessionId, setSessionId] = useState(0);
-  const [queue, setQueue] = useState<string[]>([]);
-  const [mode, setMode] = useState<ReviewMode>('scheduled');
-  const [hasNewCards, setHasNewCards] = useState(false);
-  const [deckId, setDeckId] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const [missedCardIds, setMissedCardIds] = useState<string[]>([]);
+  const [owner, setOwner] = useState(storageKey);
+  const [state, setState] = useState(() => loadProgress(storageKey, cards));
+  const [typedAnswer, setTypedAnswer] = useState<string>();
+  const { queue, progress, mode, deckId, hasNewCards, flipped, missed: missedCardIds } = state;
   const current = useMemo(() => cards.find((card) => card.id === queue[progress]), [cards, queue, progress]);
   const total = queue.length;
-  const firstChoiceRecall = useRef<FirstRecall | undefined>(undefined);
+  const finished = total > 0 && progress === total;
   const reviewAttempt = useRef<{ id: string; rating: Rating; firstRecall?: FirstRecall; saving: boolean } | null>(null);
+
+  useEffect(() => {
+    if (storageKey === owner) return;
+    reviewAttempt.current = null;
+    setTypedAnswer(undefined);
+    setOwner(storageKey);
+    setState(loadProgress(storageKey, cards));
+  }, [storageKey, owner, cards]);
+
+  useEffect(() => {
+    if (owner !== storageKey || reviewAttempt.current?.saving) return;
+    const reconciled = reconcileProgress(state, cards);
+    if (reconciled !== state) {
+      if (reconciled.queue[reconciled.progress] !== queue[progress]) {
+        reviewAttempt.current = null;
+        setTypedAnswer(undefined);
+      }
+      setState(reconciled);
+    }
+  }, [cards, owner, storageKey, state]);
+
+  useEffect(() => {
+    if (owner && owner === storageKey) storeProgress(owner, state);
+  }, [owner, storageKey, state]);
+
   const missedForPractice = useMemo(() => {
     if (!finished || mode !== 'scheduled' || !missedCardIds.length) return [];
     const available = new Set(cards.map((card) => card.id));
@@ -34,16 +57,9 @@ export function useReviewSession(
       [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
     }
     setSessionId((previous) => previous + 1);
-    firstChoiceRecall.current = undefined;
     reviewAttempt.current = null;
-    setQueue(shuffled);
-    setMode(nextMode);
-    setHasNewCards(includesNewCards);
-    setDeckId(selectedDeckId);
-    setProgress(0);
-    setFlipped(false);
-    setFinished(false);
-    setMissedCardIds([]);
+    setTypedAnswer(undefined);
+    setState({ ...emptyProgress, queue: shuffled, deckId: selectedDeckId, mode: nextMode, hasNewCards: includesNewCards });
   }
 
   function start(deckId: string) {
@@ -79,20 +95,27 @@ export function useReviewSession(
   }
 
   function flip(answer?: string) {
-    // 정답을 처음 공개하기 전의 선택만 측정한다. 공개 뒤 다시 고른 답은 제외한다.
-    if (mode === 'scheduled' && current?.choices?.length && !flipped && !firstChoiceRecall.current) {
-      firstChoiceRecall.current = 'choice_revealed';
-      if (answer !== undefined) {
-        firstChoiceRecall.current = answer === current.back ? 'choice_correct' : 'choice_incorrect';
+    if (!current) return;
+    const choosing = Boolean(current.choices?.length);
+    if (!choosing && answer !== undefined) setTypedAnswer(answer);
+    setState(previous => {
+      const next = { ...previous, flipped: !previous.flipped };
+      if (choosing && !previous.flipped) {
+        if (answer !== undefined) next.choiceIndex = current.choices?.indexOf(answer);
+        // Only the first choice made before revealing the answer counts.
+        if (mode === 'scheduled' && !previous.firstChoice) {
+          next.firstChoice = answer === undefined ? 'choice_revealed'
+            : answer === current.back ? 'choice_correct' : 'choice_incorrect';
+        }
       }
-    }
-    setFlipped((previous) => !previous);
+      return next;
+    });
   }
 
   async function rate(rating: Rating) {
     if (!current || !flipped || reviewAttempt.current?.saving) return;
     const selfReport = rating === 'again' ? 'self_missed' : 'self_recalled';
-    const measuredRecall = current.choices?.length ? firstChoiceRecall.current : selfReport;
+    const measuredRecall = current.choices?.length ? state.firstChoice : selfReport;
     const firstRecall = mode === 'scheduled' ? measuredRecall : undefined;
     // 같은 복습 ID·평가·첫 시도 결과를 재사용해 저장 재시도에도 한 번만 기록한다.
     const attempt = reviewAttempt.current ?? { id: newStudyId(), rating, firstRecall, saving: false };
@@ -104,18 +127,20 @@ export function useReviewSession(
     } finally {
       attempt.saving = false;
     }
-    if (mode === 'scheduled' && (attempt.rating === 'again' || attempt.firstRecall === 'choice_incorrect')) {
-      setMissedCardIds((previous) => [...previous, current.id]);
-    }
-    firstChoiceRecall.current = undefined;
+    const missed = mode === 'scheduled' && (attempt.rating === 'again' || attempt.firstRecall === 'choice_incorrect');
     reviewAttempt.current = null;
-    setFlipped(false);
-    if (progress + 1 >= total) setFinished(true);
-    else setProgress((previous) => previous + 1);
+    setTypedAnswer(undefined);
+    setState(previous => ({
+      ...previous, progress: previous.progress + 1, flipped: false, firstChoice: undefined, choiceIndex: undefined,
+      missed: missed ? [...previous.missed, current.id] : previous.missed,
+    }));
   }
 
   return {
     sessionId,
+    resumable: Boolean(current && owner === storageKey && !finished),
+    selectedChoice: state.choiceIndex !== undefined ? current?.choices?.[state.choiceIndex] : undefined,
+    typedAnswer,
     current,
     progress,
     total,

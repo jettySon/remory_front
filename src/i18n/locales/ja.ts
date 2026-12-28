@@ -3,6 +3,8 @@ import type { MessageKey } from './ko';
 const messages = {
   'cards.continue': "保存して続ける",
   'cards.savedNext': "{count}枚保存しました。次のカードを入力してください",
+  'review.resume': "学習を再開",
+  'review.progress': "{done}枚完了 · 残り{left}枚",
   'review.unchanged': "復習予定は変わりません。",
   'review.estimate': "次回の復習までの目安",
   'review.noEstimate': "復習間隔を取得できませんでした。",

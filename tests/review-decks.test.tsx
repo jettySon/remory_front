@@ -470,6 +470,52 @@ describe('continuous entry, review guidance and resuming', () => {
     expect(byText('저장 후 계속 추가')).toBeUndefined();
   });
 
+  it('restores the same order, first attempt, side and missed cards across navigation and reload', async () => {
+    data = { decks: [decks[0]], cards: [
+      card('missed', 'a'), { ...card('choice', 'a'), kind: 'choice', back: 'B', choices: ['A','B','C'] },
+      card('last', 'a'),
+    ] };
+    await render();
+    await click(node.querySelector('.hero-action'));
+    await click(byText('정답 확인하기'));
+    await click(node.querySelector('.rating-again'));
+    await click(byText('A'));
+    await click(byText('학습 기록'));
+    await click(byText('복습'));
+    expect(node.querySelector('.review-index')?.textContent).toContain('2 / 3');
+    expect(node.textContent).toContain('선택한 답 · A');
+    await act(async () => root.unmount());
+    root = createRoot(node);
+    vi.mocked(Math.random).mockReturnValue(0);
+    await render();
+    expect(node.textContent).toContain('1장 완료 · 2장 남음');
+    await click(byText('이어서 학습하기'));
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('B');
+    await click(node.querySelector('.rating-good'));
+    expect(record.mock.calls[1][4]).toBe('choice_incorrect');
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('last');
+    await rememberCurrent();
+    expect(byText('놓친 카드 2장 다시 풀기')).toBeTruthy();
+    await click(byText('홈'));
+    expect(byText('이어서 학습하기')).toBeUndefined();
+    expect(localStorage.getItem('remory-review-v1:guest')).toBeNull();
+  });
+
+  it('removes a deleted current card without leaking the revealed side into the next card', async () => {
+    data = { decks: [decks[0]], cards: [card('one', 'a'), card('two', 'a'), card('three', 'a')] };
+    await render(); await click(byText('복습')); await rememberCurrent();
+    await click(byText('정답 확인하기'));
+    await click(byText('홈'));
+    data.cards = data.cards.filter(item => item.id !== 'two');
+    await render(); await click(byText('이어서 학습하기'));
+    expect(node.querySelector('.flashcard h2')?.textContent).toBe('three');
+    expect(node.querySelector('.review-index')?.textContent).toContain('2 / 2');
+    await click(byText('홈'));
+    data = { decks: [], cards: [] };
+    await render();
+    expect(byText('이어서 학습하기')).toBeUndefined();
+  });
+
   it('distinguishes first intervals from practice and hides remaining work after the final rating', async () => {
     data = { decks: [decks[0]], cards: [{ ...card('first', 'a'), repetitions: 0 }] };
     record.mockImplementationOnce(async () => {
@@ -505,5 +551,28 @@ describe('continuous entry, review guidance and resuming', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('restores only the matching owner and ignores malformed local data', async () => {
+    let session!: ReturnType<typeof useReviewSession>;
+    function Probe({ owner }: { owner: string }) {
+      session = useReviewSession(allCards, record, new Set(), owner);
+      return null;
+    }
+    const switchOwner = async (owner: string) => act(async () => root.render(<Probe owner={owner} />));
+    await switchOwner('one');
+    await act(async () => session.start('b'));
+    await act(async () => session.flip());
+    await act(async () => { await session.rate('good'); });
+    localStorage.setItem('two', '{invalid');
+    await switchOwner('two');
+    expect(session.resumable).toBe(false);
+    await act(async () => session.startFree('a'));
+    await switchOwner('one');
+    expect(session.current?.id).toBe('code-two');
+    expect(session.progress).toBe(1);
+    await switchOwner('two');
+    expect(session.mode).toBe('free');
+    expect(session.current?.id).toBe('language-due');
   });
 });

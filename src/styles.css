@@ -1714,3 +1714,29 @@ a.settings-option { text-decoration: none; }
   .review-page .review-options { margin: 8px 0; gap: 5px; }
   .review-page .review-options button { min-height: 38px; padding: 6px 10px; }
 }
+.resume-review {
+  display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: 20px;
+  background: #eee5f8; color: #654783; width: 100%; margin-top: 16px; text-align: left;
+}
+.resume-copy { display: grid; gap: 4px; flex: 1; min-width: 0; font-size: 14px; }
+.resume-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.resume-count { font-size: 12px; font-weight: 650; max-width: 46%; }
+.resume-review svg { flex: none; }
+[data-theme=dark] .resume-review { background: #3e324e; color: #f0dcff; }
+.hero-content > div { max-width: 100%; }
+.resume-deck { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+[data-desktop] .home-page:has(.resume-review) {
+  grid-template-areas: "hero week" "hero stats" "resume resume" "library library";
+  grid-template-rows: 1fr auto auto auto;
+}
+[data-desktop] .resume-review { grid-area: resume; margin: 0; padding: 17px 24px; }
+[data-desktop] .resume-copy { display: flex; align-items: center; gap: 16px; font-size: 16px; }
+[data-desktop] :is(.next-review > span, .resume-count, .resume-copy > span, .rating > strong) { font-size: 14px; }
+[data-desktop] .next-review { font-size: 16px; }
+@media (max-width: 940px) {
+  [data-desktop] .home-page:has(.resume-review) {
+    grid-template-areas: "hero hero" "resume resume" "week stats" "library library";
+    grid-template-rows: auto;
+  }
+}

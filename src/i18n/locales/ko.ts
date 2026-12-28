@@ -1,6 +1,8 @@
 const ko = {
   'cards.continue': "저장 후 계속 추가",
   'cards.savedNext': "{count}장 저장 완료 · 다음 카드를 입력하세요",
+  'review.resume': "이어서 학습하기",
+  'review.progress': "{done}장 완료 · {left}장 남음",
   'review.unchanged': "기존 복습 일정은 그대로예요.",
   'review.estimate': "다음 복습까지 예상 시간",
   'review.noEstimate': "예상 간격을 불러오지 못했어요.",

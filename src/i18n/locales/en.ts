@@ -3,6 +3,8 @@ import type { MessageKey } from './ko';
 const messages = {
   'cards.continue': "Save & add another",
   'cards.savedNext': "Saved {count} · Add your next card",
+  'review.resume': "Resume",
+  'review.progress': "{done} done · {left} left",
   'review.unchanged': "Your review schedule stays the same.",
   'review.estimate': "Estimated time to next review",
   'review.noEstimate': "Review estimates unavailable.",

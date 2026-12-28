@@ -30,6 +30,7 @@ import { HomePage } from './pages/HomePage';
 import { ReviewPage } from './pages/ReviewPage';
 import { StatsPage, type StatsFilters } from './pages/StatsPage';
 import { getReviewWeek, type DailyCounts } from './study/insights';
+import { progressKeyFor } from './study/reviewProgress';
 import { isDue, localDay, today } from './study/review';
 import { activityPath } from './api/study';
 import type { GuestImportPreference } from './study/guestData';
@@ -82,7 +83,8 @@ export default function App() {
     return Number.isFinite(earliest) ? earliest : null;
   }, [cards]);
   const schedule = useReviewSchedule(cards);
-  const review = useReviewSession(cards, study.recordReview, newCardIds);
+  const progressKey = restoring || restoreError ? undefined : progressKeyFor(account?.id);
+  const review = useReviewSession(cards, study.recordReview, newCardIds, progressKey);
   const date = new Date();
   const weekStart = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 6);
   const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
@@ -211,6 +213,13 @@ export default function App() {
     if (!saving) setModal(null);
   }
 
+  function resumeReview() {
+    if (saving || !review.resumable) return;
+    setModal(null);
+    setPage('review');
+    window.scrollTo({ top: 0 });
+  }
+
   function startReview(deckId?: string) {
     if (saving) return;
     if (deckId === undefined && decks.length > 1) {
@@ -218,11 +227,18 @@ export default function App() {
       return;
     }
     const deck = decks.find((item) => item.id === (deckId ?? decks[0]?.id));
+    if (review.resumable && review.mode === 'scheduled' && review.deckId === deck?.id) {
+      resumeReview();
+      return;
+    }
     const deckCards = cards.filter((card) => card.deckId === deck?.id);
     // 예정 카드가 없으면 같은 덱의 자유 복습으로 전환해 기존 복습일을 유지한다.
-    if (deck && deckCards.length > 0 && !deckCards.some(isDue)) review.startFree(deck.id);
+    if (deck && deckCards.length > 0 && !deckCards.some(isDue)) {
+      startFreeReview(deck.id);
+      return;
+    }
     // 덱이 없거나 사라진 경우 빈 복습 화면으로 이동한다. 다른 덱으로 대체하지 않는다.
-    else review.start(deck?.id ?? '');
+    review.start(deck?.id ?? '');
     setModal(null);
     setPage('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -235,6 +251,10 @@ export default function App() {
   }
 
   function startFreeReview(deckId: string) {
+    if (review.resumable && review.mode === 'free' && review.deckId === deckId) {
+      resumeReview();
+      return;
+    }
     review.startFree(deckId);
     setModal(null);
     setPage('review');
@@ -248,7 +268,8 @@ export default function App() {
   function navigate(next: Page) {
     if (saving) return;
     if (next === 'review') {
-      startReview();
+      if (review.resumable) resumeReview();
+      else startReview();
       return;
     }
     setPage(next);
@@ -375,6 +396,10 @@ export default function App() {
               {page === 'home' && (
                 <HomePage
                   next={schedule.next}
+                  resume={review.resumable ? {
+                    title: reviewDeck?.title ?? '', mode: review.mode, hasNewCards: review.hasNewCards,
+                    done: review.progress, left: review.total - review.progress, run: resumeReview,
+                  } : undefined}
                   decks={decks}
                   cards={cards}
                   newCardIds={newCardIds}
@@ -413,6 +438,8 @@ export default function App() {
                 <ReviewPage
                   token={token}
                   logs={studyLogs}
+                  selectedChoice={review.selectedChoice}
+                  typedAnswer={review.typedAnswer}
                   next={schedule.next}
                   hasRemaining={schedule.dueCount > 0}
                   key={`${review.sessionId}-${review.current?.id ?? 'empty'}`}

@@ -15,6 +15,8 @@ export function ReviewPage({
   token,
   next,
   hasRemaining,
+  selectedChoice,
+  typedAnswer,
   current,
   lastReview,
   theme,
@@ -42,6 +44,8 @@ export function ReviewPage({
   token?: string;
   next?: Upcoming;
   hasRemaining: boolean;
+  selectedChoice?: string;
+  typedAnswer?: string;
   current?: StudyCard;
   lastReview?: ReviewLog;
   theme?: DeckTheme;
@@ -67,9 +71,9 @@ export function ReviewPage({
 }) {
   const { t } = useLanguage();
   const intervals = useReviewIntervals(mode === 'scheduled' && !finished ? current : undefined, token, logs);
-  const [choice, setChoice] = useState<string>();
-  const [answerEntry, setAnswerEntry] = useState<'closed' | 'open' | 'revealed'>('closed');
-  const [enteredAnswer, setEnteredAnswer] = useState<string>();
+  const [choice, setChoice] = useState<string | undefined>(selectedChoice);
+  const [answerEntry, setAnswerEntry] = useState<'closed' | 'open' | 'revealed'>(flipped || typedAnswer !== undefined ? 'revealed' : 'closed');
+  const [enteredAnswer, setEnteredAnswer] = useState<string | undefined>(typedAnswer);
   const answerCard = useRef<HTMLButtonElement>(null);
   const answerId = useId();
 
@@ -200,7 +204,8 @@ export function ReviewPage({
         <ReviewAnswerInput
           onCompare={(answer) => {
             setEnteredAnswer(answer);
-            flipCard();
+            setAnswerEntry('revealed');
+            flip(answer);
           }}
           onReveal={flipCard}
         />
