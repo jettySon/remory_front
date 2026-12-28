@@ -5,6 +5,8 @@ const messages = {
   'cards.savedNext': "Saved {count} · Add your next card",
   'cards.field.optionalExample': "Example sentence (optional)",
   'cards.error.wordColumns': "Enter the word and meaning in two columns. A third column for an example is optional.",
+  'review.resumeFree': "Resume practice · {count} left",
+  'review.restartFree': "Restart all {count} cards",
   'review.resume': "Resume",
   'review.progress': "{done} done · {left} left",
   'review.unchanged': "Your review schedule stays the same.",

@@ -52,6 +52,7 @@ export default function App() {
   const { t, locale } = useLanguage();
   const [theme, setTheme] = useStoredState<'light' | 'dark'>('remory-theme', 'light');
   const [page, setPage] = useState<Page>('home');
+  const [freeDeckId, setFreeDeckId] = useState<string>();
   const [openDeckId, setOpenDeckId] = useState<string>();
   const [modalState, setModalState] = useState<{
     dialog: AppModal;
@@ -234,7 +235,10 @@ export default function App() {
     const deckCards = cards.filter((card) => card.deckId === deck?.id);
     // 예정 카드가 없으면 같은 덱의 자유 복습으로 전환해 기존 복습일을 유지한다.
     if (deck && deckCards.length > 0 && !deckCards.some(isDue)) {
-      startFreeReview(deck.id);
+      if (review.freeRemaining.has(deck.id)) {
+        setFreeDeckId(deck.id);
+        setModal('free-review');
+      } else startFreeReview(deck.id);
       return;
     }
     // 덱이 없거나 사라진 경우 빈 복습 화면으로 이동한다. 다른 덱으로 대체하지 않는다.
@@ -250,14 +254,15 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function startFreeReview(deckId: string) {
-    review.startFree(deckId);
+  function startFreeReview(deckId: string, restart = false) {
+    review.startFree(deckId, restart);
     setModal(null);
     setPage('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function chooseFreeReviewDeck() {
+    setFreeDeckId(undefined);
     setModal('free-review');
   }
 
@@ -432,7 +437,8 @@ export default function App() {
                   onEdit={(cardId) => setModal({ type: 'edit-card', cardId })}
                   onDelete={(cardId) => setModal({ type: 'delete-card', cardId })}
                   onStudy={() => startReview(selectedDeck.id)}
-                  onFreeReview={() => startFreeReview(selectedDeck.id)}
+                  freeRemaining={review.freeRemaining.get(selectedDeck.id)}
+                  onFreeReview={(restart) => startFreeReview(selectedDeck.id, restart)}
                 />
               )}
               {page === 'review' && (
@@ -530,6 +536,8 @@ export default function App() {
             <FreeReviewModal
               decks={decks}
               cards={cards}
+              remaining={review.freeRemaining}
+              initialDeckId={freeDeckId}
               onStart={startFreeReview}
               onClose={() => setModal(null)}
             />

@@ -17,6 +17,10 @@ export function useReviewSession(
   const state = sessions[0] ?? emptyProgress;
   const pending = owner === storageKey ? sessions.filter(unfinished) : [];
   const suggested = pending.find(item => item.progress > 0 || item.flipped) ?? pending[0];
+  const freeRemaining = new Map<string, number>();
+  for (const item of pending) {
+    if (item.mode === 'free' && item.deckId) freeRemaining.set(item.deckId, item.queue.length - item.progress);
+  }
   const scheduled = new Map(pending.filter(item => item.mode === 'scheduled').map(item => [item.deckId, item]));
   function updateActive(update: (previous: ReviewProgress) => ReviewProgress) {
     setSessions(([active, ...rest]) => [update(active), ...rest]);
@@ -106,8 +110,8 @@ export function useReviewSession(
     if (missedForPractice.length) startQueue(missedForPractice, 'focus', deckId);
   }
 
-  function startFree(deckId: string) {
-    const saved = pending.find(item => item.mode === 'free' && item.deckId === deckId);
+  function startFree(deckId: string, restart = false) {
+    const saved = !restart && pending.find(item => item.mode === 'free' && item.deckId === deckId);
     if (saved) return activate(saved);
     startQueue(
       cards.filter((card) => card.deckId === deckId).map((card) => card.id),
@@ -163,6 +167,7 @@ export function useReviewSession(
     resumable: Boolean(suggested),
     suggested,
     scheduled,
+    freeRemaining,
     resume: () => { if (suggested) activate(suggested); },
     selectedChoice: state.choiceIndex !== undefined ? current?.choices?.[state.choiceIndex] : undefined,
     typedAnswer,

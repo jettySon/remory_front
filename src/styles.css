@@ -1772,3 +1772,9 @@ a.settings-option { text-decoration: none; }
     grid-template-rows: auto;
   }
 }
+
+.practice-actions { display: grid; gap: 4px; margin: -9px 0 16px; }
+.practice-actions .free-deck-action { margin: 0; }
+.restart-free { width: 100%; min-height: 44px; color: var(--accent); background: transparent; font-size: 13px; font-weight: 700; border-radius: 14px; }
+.restart-free:hover { background: #a982d51c; }
+[data-desktop] .practice-actions { margin: 0; }

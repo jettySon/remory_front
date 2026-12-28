@@ -8,12 +8,16 @@ import type { Deck, StudyCard } from '../../types';
 export function FreeReviewModal({
   decks,
   cards,
+  initialDeckId,
+  remaining,
   onStart,
   onClose,
 }: {
   decks: Deck[];
   cards: StudyCard[];
-  onStart: (deckId: string) => void;
+  initialDeckId?: string;
+  remaining: ReadonlyMap<string, number>;
+  onStart: (deckId: string, restart?: boolean) => void;
   onClose: () => void;
 }) {
   const { t } = useLanguage();
@@ -23,7 +27,8 @@ export function FreeReviewModal({
     const count = counts.get(deck.id);
     return count ? [{ value: deck.id, label: `${deck.title} · ${t('common.cards', { count })}` }] : [];
   });
-  const [deckId, setDeckId] = useState(options[0]?.value ?? '');
+  const [deckId, setDeckId] = useState(initialDeckId && counts.has(initialDeckId) ? initialDeckId : options[0]?.value ?? '');
+  const left = remaining.get(deckId);
 
   return (
     <Modal title={t('review.free')} onClose={onClose}>
@@ -37,8 +42,13 @@ export function FreeReviewModal({
           <>
             <SelectField label={t('review.deck')} value={deckId} options={options} onChange={setDeckId} />
             <button className="big-primary form-submit" type="button" onClick={() => onStart(deckId)}>
-              {t('review.start')} <ArrowRight size={18} aria-hidden="true" />
+              {left ? t('review.resumeFree', { count: left }) : t('review.start')} <ArrowRight size={18} aria-hidden="true" />
             </button>
+            {left && (
+              <button type="button" className="restart-free" onClick={() => onStart(deckId, true)}>
+                {t('review.restartFree', { count: counts.get(deckId) ?? 0 })}
+              </button>
+            )}
           </>
         )}
       </div>

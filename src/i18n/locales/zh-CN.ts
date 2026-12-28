@@ -5,6 +5,8 @@ const messages = {
   'cards.savedNext': "已保存 {count} 张，可继续添加",
   'cards.field.optionalExample': "例句（选填）",
   'cards.error.wordColumns': "请填写单词和释义两列，第三列例句可选。",
+  'review.resumeFree': "继续练习 · 剩余{count}张",
+  'review.restartFree': "从头练习全部{count}张",
   'review.resume': "继续学习",
   'review.progress': "已完成 {done} 张 · 剩余 {left} 张",
   'review.unchanged': "原复习计划保持不变。",

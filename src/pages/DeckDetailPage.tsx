@@ -31,6 +31,7 @@ export function DeckDetailPage({
   onEdit,
   onDelete,
   onStudy,
+  freeRemaining,
   onFreeReview,
 }: {
   deck: Deck;
@@ -49,7 +50,8 @@ export function DeckDetailPage({
   onEdit: (cardId: string) => void;
   onDelete: (cardId: string) => void;
   onStudy: () => void;
-  onFreeReview: () => void;
+  freeRemaining?: number;
+  onFreeReview: (restart: boolean) => void;
 }) {
   const { locale, t } = useLanguage();
   const reviewDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
@@ -99,8 +101,19 @@ export function DeckDetailPage({
           </button>
         </div>
       </div>
-      {cards.length > 0 && (
-        <button className="free-deck-action" type="button" onClick={onFreeReview}>
+      {freeRemaining ? (
+        <div className="practice-actions">
+          <button type="button" className="free-deck-action" onClick={() => onFreeReview(false)}>
+            <RotateCcw size={18} aria-hidden="true" />
+            <strong>{t('review.resumeFree', { count: freeRemaining })}</strong>
+            <ArrowRight size={17} aria-hidden="true" />
+          </button>
+          <button type="button" className="restart-free" onClick={() => onFreeReview(true)}>
+            {t('review.restartFree', { count: cards.length })}
+          </button>
+        </div>
+      ) : cards.length > 0 && (
+        <button className="free-deck-action" type="button" onClick={() => onFreeReview(false)}>
           <RotateCcw size={18} aria-hidden="true" />
           <span>
             <strong>{t('review.free')}</strong>

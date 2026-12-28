@@ -674,3 +674,29 @@ describe('optional word examples', () => {
     expect(makeCardEdit(word,'word',['invoice','청구서','']).back).toBe('청구서');
   });
 });
+
+it('resumes the original practice or restarts with all cards including additions', async () => {
+  data = { decks: [decks[0]], cards: [card('one','a',false), card('two','a',false)] };
+  await render(); await click(byText('복습')); await rememberCurrent(); await click(byText('홈'));
+  data.cards = [...data.cards, card('three','a')]; await render();
+  await click(node.querySelector('.deck-tile'));
+  await click(byText('반복 이어하기 · 1장 남음'));
+  expect(node.querySelector('.review-index')?.textContent).toContain('2 / 2');
+  expect(node.querySelector('.flashcard h2')?.textContent).toBe('two');
+  await click(byText('홈')); await click(node.querySelector('.deck-tile'));
+  await click(byText('전체 3장 처음부터'));
+  expect(node.querySelector('.review-index')?.textContent).toContain('1 / 3');
+  await rememberCurrent(); await rememberCurrent();
+  expect(node.querySelector('.flashcard h2')?.textContent).toBe('three');
+  expect(record.mock.calls.every(call => call[2] === 'free')).toBe(true);
+});
+
+it('offers both practice choices from the home picker after a reload', async () => {
+  data = { decks: [decks[0]], cards: [card('one','a',false), card('two','a',false)] };
+  await render(); await click(byText('복습')); await rememberCurrent();
+  await act(async () => root.unmount()); root = createRoot(node);
+  await render(); await click(node.querySelector('.hero-action'));
+  expect(byText('반복 이어하기 · 1장 남음')).toBeTruthy();
+  await click(byText('전체 2장 처음부터'));
+  expect(node.querySelector('.review-index')?.textContent).toContain('1 / 2');
+});
