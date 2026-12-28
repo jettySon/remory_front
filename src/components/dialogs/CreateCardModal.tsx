@@ -8,7 +8,7 @@ import { Modal } from '../Modal';
 import SelectField from '../SelectField';
 import { useExcelImport } from '../../hooks/useExcelImport';
 import { cardFields, makeDraft, validateDraft } from '../../study/cards';
-import { cardDraftKey, hasText, readCardDraft, saveCardDraft } from '../../study/cardDraft';
+import { afterSave, cardDraftKey, hasText, readCardDraft, saveCardDraft, switchKind, type CardInput } from '../../study/cardDraft';
 import { deckKinds } from '../../study/decks';
 import type { CardDraft, CardKind, Deck } from '../../types';
 
@@ -35,11 +35,10 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
   const { t } = useLanguage();
   const deck = decks.find((item) => item.id === deckId);
   const defaultKind = (item?: Deck) => deckKinds.find((type) => type.icon === item?.icon)?.card ?? 'basic';
-  const [kind, setKind] = useState<CardKind>(() => defaultKind(deck));
-  const [values, setValues] = useState<string[]>([]);
-  const [explanation, setExplanation] = useState('');
-  const [bulk, setBulk] = useState(false);
-  const [input, setInput] = useState('');
+  const [draft, setDraft] = useState<CardInput>(() => ({
+    kind: defaultKind(deck), values: [], explanation: '', bulk: false, input: '',
+  }));
+  const { kind, values, explanation, bulk, input } = draft;
   const [source, setSource] = useState<'paste' | 'excel'>('paste');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(() => readCardDraft(draftKey));
@@ -59,19 +58,14 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
   // Persist before the browser can navigate away. Opening a deck never overwrites an existing draft.
   useLayoutEffect(() => {
     if (pending) return;
-    const draft = { kind, values, explanation, input, bulk };
     if (!edited.current && !hasText(draft)) return;
     edited.current = true;
     setStorageFailed(!saveCardDraft(draftKey, draft));
-  }, [draftKey, pending, kind, values, explanation, input, bulk]);
+  }, [draftKey, pending, draft]);
 
   function resumeDraft() {
     if (!pending) return;
-    setKind(pending.kind);
-    setValues(pending.values);
-    setExplanation(pending.explanation);
-    setInput(pending.input);
-    setBulk(Boolean(pending.input.trim()) && (pending.bulk || !hasText({ ...pending, input: '' })));
+    setDraft(pending);
     setPending(undefined);
   }
 
@@ -100,16 +94,12 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
     if (!bulk && note) drafts[0].explanation = note;
     const keepOpen = !bulk && (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'continue';
     if (!drafts.length || !(await onCreate(deck.id, drafts, keepOpen))) return;
-    // A successful import must not discard a partially typed card (or vice versa).
+    const remaining = afterSave(draft);
     if (!keepOpen) {
-      if (!bulk || !excel) saveCardDraft(draftKey, {
-        kind, values: bulk ? values : [], explanation: bulk ? explanation : '',
-        input: bulk ? '' : input, bulk: !bulk,
-      });
+      if (!bulk || !excel) saveCardDraft(draftKey, remaining);
       return;
     }
-    setValues([]);
-    setExplanation('');
+    setDraft(remaining);
     setError('');
     setSavedCount(count => count + 1);
   };
@@ -153,7 +143,7 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
             type="button"
             aria-pressed={!bulk}
             onClick={() => {
-              setBulk(false);
+              setDraft({ ...draft, bulk: false });
               setError('');
             }}
           >
@@ -163,7 +153,7 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
             type="button"
             aria-pressed={bulk}
             onClick={() => {
-              setBulk(true);
+              setDraft({ ...draft, bulk: true });
               setError('');
             }}
           >
@@ -178,7 +168,9 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
             label: t(cardFields[type].label),
           }))}
           onChange={(type) => {
-            setKind(type);
+            if (kind === type) return;
+            setDraft(switchKind(draft, type));
+            if (excelImport.fileName) void excelImport.loadWorkbook();
             setError('');
           }}
         />
@@ -207,7 +199,7 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
               </button>
             </div>
             {excel ? (
-              <ExcelImportFields kind={kind} excelImport={excelImport} />
+              <ExcelImportFields key={kind} kind={kind} excelImport={excelImport} />
             ) : (
               <>
                 <label htmlFor="bulk-cards">{t('import.fromSheet')}</label>
@@ -223,7 +215,7 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
                   required
                   rows={5}
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  onChange={(e) => setDraft({ ...draft, input: e.target.value })}
                 />
               </>
             )}
@@ -232,9 +224,9 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
           <CardFormFields
             kind={kind}
             values={values}
-            onChange={setValues}
+            onChange={values => setDraft({ ...draft, values })}
             explanation={explanation}
-            onExplanationChange={setExplanation}
+            onExplanationChange={explanation => setDraft({ ...draft, explanation })}
             theme={deck?.theme}
             saving={saving}
           />
