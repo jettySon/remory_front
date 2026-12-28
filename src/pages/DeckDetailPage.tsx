@@ -65,14 +65,19 @@ export function DeckDetailPage({
   const filtered = filterCards(cards, filters, missed);
   const waiting = filters.status === 'missed' && token && (remote.loading || remote.failed);
   const indices = new Map(cards.map((card, index) => [card.id, index + 1]));
-  const hasNewCards = cards.some((card) => newCardIds.has(card.id) && isDue(card));
+  const due = cards.filter(isDue);
+  const studyLabel = resume
+    ? `${t('review.resume')} · ${resume.progress + 1}/${resume.queue.length}`
+    : due.some(card => newCardIds.has(card.id))
+      ? t('review.studyAction')
+      : t('review.reviewDueCards', { count: due.length });
   return (
     <div className="page">
       <div className="deck-detail-toolbar">
         <button className="back-link" onClick={back}><ArrowLeft size={19} /> {t('nav.decks')}</button>
-        <button className="add-to-deck" type="button" onClick={onAdd} disabled={saving}>
+        {cards.length > 0 && <button className="add-to-deck" type="button" onClick={onAdd} disabled={saving}>
           <Plus size={17} aria-hidden="true" /> {t('cards.add')}
-        </button>
+        </button>}
         <div className="deck-manage-actions">
           <button type="button" aria-label={t('decks.edit')} title={t('decks.edit')} disabled={saving} onClick={onEditDeck}>
             <Pencil size={18} aria-hidden="true" />
@@ -95,10 +100,15 @@ export function DeckDetailPage({
         {next && <NextReview next={next} />}
         <div className="detail-foot">
           <span>{t('common.cards', { count: cards.length })}</span>
-          <button onClick={onStudy}>
-            {resume ? <>{t('review.resume')} · {resume.progress + 1}/{resume.queue.length}</>
-              : t(hasNewCards ? 'review.studyAction' : 'review.start')} <ArrowRight size={17} />
-          </button>
+          {cards.length === 0 ? (
+            <button type="button" className="add-to-deck" onClick={onAdd} disabled={saving}>
+              <Plus size={17} aria-hidden="true" /> {t('cards.addFirst')}
+            </button>
+          ) : due.length > 0 && (
+            <button type="button" onClick={onStudy} disabled={saving}>
+              {studyLabel} <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
       {freeRemaining ? (

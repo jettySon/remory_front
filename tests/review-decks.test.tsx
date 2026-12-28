@@ -301,10 +301,35 @@ describe('deck-scoped review', () => {
     expect(node.querySelector('.review-index')?.textContent).toContain('/ 1');
   });
 
+  it('opens the editor directly for an empty deck', async () => {
+    data.cards = [];
+    await render();
+    await click([...node.querySelectorAll('.deck-tile')].find(button => button.textContent?.includes('History')));
+    expect(node.querySelector('.free-deck-action')).toBeNull();
+    expect(node.querySelectorAll('.add-to-deck')).toHaveLength(1);
+    await click(byText('첫 카드 추가'));
+    expect(node.querySelector('[role=dialog] .select-trigger')?.textContent).toContain('History');
+  });
+
+  it('shows only the schedule and practice when nothing is due, and changes when the card becomes due', async () => {
+    vi.useFakeTimers();
+    try {
+      data.cards = [{ ...card('waiting', 'a'), dueAt: new Date(Date.now() + 60000).toISOString() }];
+      await render();
+      await click([...node.querySelectorAll('.deck-tile')].find(button => button.textContent?.includes('Language')));
+      expect(node.querySelector('.detail-foot button')).toBeNull();
+      expect(node.querySelector('.deck-detail-banner .next-review')).toBeTruthy();
+      expect(node.querySelector('.free-deck-action')).toBeTruthy();
+      await act(async () => { await vi.advanceTimersByTimeAsync(60100); });
+      await click(byText('지금 복습하기 · 1장'));
+      expect(node.querySelector('.flashcard h2')?.textContent).toBe('waiting');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('starts directly from a deck detail using only that deck', async () => {
     await render();
     await click([...node.querySelectorAll('.deck-tile')].find((button) => button.textContent?.includes('Development')));
-    await click(byText('복습 시작'));
+    await click(byText('지금 복습하기 · 2장'));
     expect(node.querySelector('.review-deck-picker')).toBeNull();
     expect(node.querySelector('.review-deck-name')?.textContent).toBe('Development');
     expect(node.querySelector('.review-index')?.textContent).toContain('/ 2');

@@ -42,7 +42,7 @@ export function FreeReviewModal({
           <>
             <SelectField label={t('review.deck')} value={deckId} options={options} onChange={setDeckId} />
             <button className="big-primary form-submit" type="button" onClick={() => onStart(deckId)}>
-              {left ? t('review.resumeFree', { count: left }) : t('review.start')} <ArrowRight size={18} aria-hidden="true" />
+              {left ? t('review.resumeFree', { count: left }) : t('review.startFree')} <ArrowRight size={18} aria-hidden="true" />
             </button>
             {left && (
               <button type="button" className="restart-free" onClick={() => onStart(deckId, true)}>
