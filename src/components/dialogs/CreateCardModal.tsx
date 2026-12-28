@@ -8,24 +8,31 @@ import { Modal } from '../Modal';
 import SelectField from '../SelectField';
 import { useExcelImport } from '../../hooks/useExcelImport';
 import { cardFields, makeDraft, validateDraft } from '../../study/cards';
+import { cardDraftKey, hasText, readCardDraft, saveCardDraft } from '../../study/cardDraft';
 import { deckKinds } from '../../study/decks';
 import type { CardDraft, CardKind, Deck } from '../../types';
 
-export function CreateCardModal({
-  decks,
-  defaultDeckId,
-  onClose,
-  onCreate,
-  saving,
-}: {
+type Props = {
+  accountId?: string;
   decks: Deck[];
   defaultDeckId?: string;
   onClose: () => void;
   saving: boolean;
   onCreate: (deckId: string, drafts: CardDraft[], keepOpen: boolean) => Promise<boolean>;
+};
+
+export function CreateCardModal({ defaultDeckId, accountId, ...props }: Props) {
+  const [deckId, setDeckId] = useState(defaultDeckId || props.decks[0]?.id || '');
+  const draftKey = cardDraftKey(deckId, accountId);
+  return <CardEditor key={draftKey} {...props} deckId={deckId} setDeckId={setDeckId} draftKey={draftKey} />;
+}
+
+function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCreate }: Props & {
+  deckId: string;
+  setDeckId: (id: string) => void;
+  draftKey: string;
 }) {
   const { t } = useLanguage();
-  const [deckId, setDeckId] = useState(defaultDeckId || decks[0]?.id || '');
   const deck = decks.find((item) => item.id === deckId);
   const defaultKind = (item?: Deck) => deckKinds.find((type) => type.icon === item?.icon)?.card ?? 'basic';
   const [kind, setKind] = useState<CardKind>(() => defaultKind(deck));
@@ -35,6 +42,9 @@ export function CreateCardModal({
   const [input, setInput] = useState('');
   const [source, setSource] = useState<'paste' | 'excel'>('paste');
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(() => readCardDraft(draftKey));
+  const [storageFailed, setStorageFailed] = useState(false);
+  const edited = useRef(false);
   const fields = cardFields[kind].fields;
   const excel = source === 'excel';
   const excelImport = useExcelImport(kind);
@@ -45,6 +55,25 @@ export function CreateCardModal({
         .split(/\r?\n/)
         .flatMap((line, index) => (line.trim() ? [{ line: index + 1, values: line.split('\t') }] : []));
   const preview = values.some((value) => value?.trim());
+
+  // Persist before the browser can navigate away. Opening a deck never overwrites an existing draft.
+  useLayoutEffect(() => {
+    if (pending) return;
+    const draft = { kind, values, explanation, input, bulk };
+    if (!edited.current && !hasText(draft)) return;
+    edited.current = true;
+    setStorageFailed(!saveCardDraft(draftKey, draft));
+  }, [draftKey, pending, kind, values, explanation, input, bulk]);
+
+  function resumeDraft() {
+    if (!pending) return;
+    setKind(pending.kind);
+    setValues(pending.values);
+    setExplanation(pending.explanation);
+    setInput(pending.input);
+    setBulk(Boolean(pending.input.trim()) && (pending.bulk || !hasText({ ...pending, input: '' })));
+    setPending(undefined);
+  }
 
   const [savedCount, setSavedCount] = useState(0);
   const controls = useRef<HTMLDivElement>(null);
@@ -70,25 +99,55 @@ export function CreateCardModal({
     const note = explanation.trim();
     if (!bulk && note) drafts[0].explanation = note;
     const keepOpen = !bulk && (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'continue';
-    if (!drafts.length || !(await onCreate(deck.id, drafts, keepOpen)) || !keepOpen) return;
+    if (!drafts.length || !(await onCreate(deck.id, drafts, keepOpen))) return;
+    // A successful import must not discard a partially typed card (or vice versa).
+    if (!keepOpen) {
+      if (!bulk || !excel) saveCardDraft(draftKey, {
+        kind, values: bulk ? values : [], explanation: bulk ? explanation : '',
+        input: bulk ? '' : input, bulk: !bulk,
+      });
+      return;
+    }
     setValues([]);
     setExplanation('');
     setError('');
     setSavedCount(count => count + 1);
   };
+  const deckPicker = (
+    <SelectField
+      label={t('nav.decks')}
+      value={deckId}
+      options={decks.map((item) => ({ value: item.id, label: item.title }))}
+      onChange={setDeckId}
+    />
+  );
+  if (pending) {
+    const previewText = (pending.bulk && pending.input.trim()) || pending.values.find(value => value.trim())
+      || pending.explanation || pending.input;
+    return (
+      <Modal title={t('cards.add')} onClose={onClose}>
+        <div className="sheet-form">
+          {deckPicker}
+          <section className="draft-prompt">
+            <strong>{t('cards.draftFound')}</strong>
+            <p dir="auto">{previewText.slice(0, 100)}</p>
+            <button type="button" className="big-primary" onClick={resumeDraft}>
+              {t('cards.resumeDraft')} <ArrowRight size={18} />
+            </button>
+            <button type="button" className="restart-free" onClick={() => {
+              setStorageFailed(!saveCardDraft(draftKey));
+              setPending(undefined);
+            }}>{t('cards.discardDraft')}</button>
+          </section>
+        </div>
+      </Modal>
+    );
+  }
   return (
     <Modal title={t('cards.add')} onClose={onClose}>
       <Form className="sheet-form card-create-form" inert={saving} onSubmit={submit} onInput={() => setError('')}>
-        <SelectField
-          label={t('nav.decks')}
-          value={deckId}
-          options={decks.map((item) => ({ value: item.id, label: item.title }))}
-          onChange={(id) => {
-            setDeckId(id);
-            setError('');
-            if (!preview && !input.trim()) setKind(defaultKind(decks.find((item) => item.id === id)));
-          }}
-        />
+        {deckPicker}
+        {storageFailed && <p className="form-error" role="alert">{t('cards.draftFailed')}</p>}
         <div className="entry-modes">
           <button
             type="button"

@@ -1,5 +1,9 @@
 const ko = {
   'cards.continue': "저장 후 계속 추가",
+  'cards.draftFound': "이 기기에 작성 중인 카드가 있어요",
+  'cards.resumeDraft': "이어서 작성하기",
+  'cards.discardDraft': "초안 버리고 새로 작성하기",
+  'cards.draftFailed': "임시 저장을 할 수 없어요. 창을 닫기 전에 카드를 저장해 주세요.",
   'cards.savedNext': "{count}장 저장 완료 · 다음 카드를 입력하세요",
   'cards.field.optionalExample': "예문 (선택)",
   'cards.error.wordColumns': "단어와 뜻 두 열을 입력해 주세요. 세 번째 열에 예문을 추가할 수 있어요.",

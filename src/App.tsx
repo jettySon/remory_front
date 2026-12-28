@@ -601,6 +601,7 @@ export default function App() {
           )}
           {modal === 'card' && (
             <CreateCardModal
+              accountId={account?.id}
               decks={decks}
               defaultDeckId={page === 'deck-detail' ? selectedDeck?.id : undefined}
               onClose={closeEditor}

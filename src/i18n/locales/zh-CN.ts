@@ -2,6 +2,10 @@ import type { MessageKey } from './ko';
 
 const messages = {
   'cards.continue': "保存并继续添加",
+  'cards.draftFound': "此设备上有未完成的卡片",
+  'cards.resumeDraft': "继续编辑",
+  'cards.discardDraft': "放弃草稿并重新编写",
+  'cards.draftFailed': "无法暂存草稿。请在关闭前保存卡片。",
   'cards.savedNext': "已保存 {count} 张，可继续添加",
   'cards.field.optionalExample': "例句（选填）",
   'cards.error.wordColumns': "请填写单词和释义两列，第三列例句可选。",

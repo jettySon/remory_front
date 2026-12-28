@@ -27,6 +27,7 @@ import {
   type StudyLibrary,
 } from '../api/study';
 import { isStudyLog, newGuestStudy, readGuestStudy, writeGuestStudy, type GuestImportPreference } from '../study/guestData';
+import { cardDraftKey, draftPrefix, removeAccountDrafts, saveCardDraft } from '../study/cardDraft';
 import { progressKeyFor, progressPrefix, storeProgress } from '../study/reviewProgress';
 import { newStudyId } from '../study/review';
 import { nextReviewAt } from '../study/reviewScheduler';
@@ -161,7 +162,9 @@ export function useStudyData() {
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
-      if (event.storageArea === localStorage && !event.key?.startsWith(progressPrefix)) setGuest(readGuestStudy());
+      if (event.storageArea !== localStorage || event.key?.startsWith(progressPrefix)
+        || event.key?.startsWith(draftPrefix)) return;
+      setGuest(readGuestStudy());
     }
 
     window.addEventListener('storage', onStorage);
@@ -294,6 +297,7 @@ export function useStudyData() {
     setSyncError('');
     try {
       await removeAccount(connection.session.accessToken);
+      removeAccountDrafts(connection.session.account.id);
       storeProgress(progressKeyFor(connection.session.account.id), []);
       clearAccount();
     } catch (error) {
@@ -418,6 +422,7 @@ export function useStudyData() {
         };
       },
     );
+    if (saved) saveCardDraft(cardDraftKey(deckId, connection?.session.account.id));
     if (saved && connection) setActivityVersion((value) => value + 1);
     return saved;
   }
