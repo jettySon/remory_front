@@ -1781,9 +1781,25 @@ a.settings-option { text-decoration: none; }
 
 .phone-shell:has(.undo-review) ~ .toast[role=status] { display: none; }
 @media (max-height: 680px) {
-  .phone-shell:has(.undo-review) .completion { padding-top: 6px; }
-  .phone-shell:has(.undo-review) .completion .completion-art { height: 88px; }
-  .phone-shell:has(.undo-review) .completion .completion-art .mascot { width: 102px; }
+  .phone-shell .completion { padding-top: 6px; }
+  .phone-shell .completion .completion-art { height: 88px; }
+  .phone-shell .completion .completion-art .mascot { width: 102px; }
+}
+/* Keep the scroll viewport stable when the five-second undo action expires. */
+.review-footer { flex: none; min-height: 56px; display: grid; align-items: center; }
+[data-desktop] .review-footer { min-height: 66px; }
+.review-footer .undo-review { min-width: 0; }
+@media (max-height: 900px) {
+  .review-page:has(.review-options) { padding-block: 8px; }
+  .review-page:has(.review-options) .review-top { margin-block: 0 10px; }
+  .review-page:has(.review-options) .review-instruction { margin-block: 9px; }
+  .review-page:has(.review-options) .flashcard { min-height: clamp(116px, 100dvh - 555px, 32dvh); }
+  .review-page .review-options { margin-block: 8px; }
+  .review-options + .reveal-btn { margin-top: 0; }
+}
+@media (max-height: 740px) {
+  .review-page:has(.review-options) .flashcard { min-height: clamp(100px, 100dvh - 518px, 172px); padding-block: 8px; }
+  .review-page:has(.review-options) .flashcard h2 { font-size: 20px; }
 }
 .undo-review {
   flex: none; display: flex; align-items: center; justify-content: space-between;

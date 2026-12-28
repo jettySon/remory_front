@@ -733,9 +733,11 @@ describe('undo the most recent rating', () => {
       expect(node.querySelector('.flashcard h2')?.textContent).toBe('Answer for first');
       await click(node.querySelector('.rating-good')); await rememberCurrent();
       expect(byText('놓친 카드 1장 다시 풀기')).toBeUndefined();
-      expect(byText('실행 취소')).toBeTruthy();
+      const footer = node.querySelector('.app-scroll + .review-footer');
+      expect(footer?.contains(byText('실행 취소')!)).toBe(true);
       await act(async () => { await vi.advanceTimersByTimeAsync(5010); });
       expect(byText('실행 취소')).toBeUndefined();
+      expect(node.querySelector('.review-footer')).toBe(footer);
     } finally { vi.useRealTimers(); }
   });
 });

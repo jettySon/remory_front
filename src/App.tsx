@@ -507,13 +507,17 @@ export default function App() {
                 />
               )}
             </div>
-            {page === 'review' && review.lastRating && (
-              <div className="undo-review">
-                <span role="status">
-                  <strong>{review.lastRating.card.front}</strong>
-                  {t(`review.rating.${review.lastRating.rating}`)}
-                </span>
-                <button type="button" disabled={saving} onClick={review.undo}>{t('review.undo')}</button>
+            {page === 'review' && (review.current || review.finished) && (
+              <div className="review-footer">
+                {review.lastRating && (
+                  <div className="undo-review">
+                    <span role="status">
+                      <strong>{review.lastRating.card.front}</strong>
+                      {t(`review.rating.${review.lastRating.rating}`)}
+                    </span>
+                    <button type="button" disabled={saving} onClick={review.undo}>{t('review.undo')}</button>
+                  </div>
+                )}
               </div>
             )}
             <BottomNav page={page} onNavigate={navigate} />
