@@ -1,6 +1,6 @@
 import { Form, Field } from '../Form';
 import { useLanguage } from '../../i18n/LanguageProvider';
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CardFormFields } from './CardFormFields';
 import { ExcelImportFields } from './ExcelImportFields';
@@ -8,7 +8,10 @@ import { Modal } from '../Modal';
 import SelectField from '../SelectField';
 import { useExcelImport } from '../../hooks/useExcelImport';
 import { cardFields, makeDraft, validateDraft } from '../../study/cards';
-import { afterSave, cardDraftKey, hasText, readCardDraft, saveCardDraft, switchKind, type CardInput } from '../../study/cardDraft';
+import {
+  afterSave, cardDraftKey, createDraftWriter, discardDraft, isDeckDraft, listCardDrafts, switchKind,
+  type CardInput, type SavedDraft,
+} from '../../study/cardDraft';
 import { deckKinds } from '../../study/decks';
 import type { CardDraft, CardKind, Deck } from '../../types';
 
@@ -32,7 +35,7 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
   setDeckId: (id: string) => void;
   draftKey: string;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const deck = decks.find((item) => item.id === deckId);
   const defaultKind = (item?: Deck) => deckKinds.find((type) => type.icon === item?.icon)?.card ?? 'basic';
   const [draft, setDraft] = useState<CardInput>(() => ({
@@ -41,9 +44,11 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
   const { kind, values, explanation, bulk, input } = draft;
   const [source, setSource] = useState<'paste' | 'excel'>('paste');
   const [error, setError] = useState('');
-  const [pending, setPending] = useState(() => readCardDraft(draftKey));
+  const [pending, setPending] = useState(() => listCardDrafts(draftKey));
+  const choosing = pending.length > 0;
+  const [deleting, setDeleting] = useState<SavedDraft>();
+  const [writer] = useState(() => createDraftWriter(draftKey));
   const [storageFailed, setStorageFailed] = useState(false);
-  const edited = useRef(false);
   const fields = cardFields[kind].fields;
   const excel = source === 'excel';
   const excelImport = useExcelImport(kind);
@@ -55,18 +60,34 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
         .flatMap((line, index) => (line.trim() ? [{ line: index + 1, values: line.split('\t') }] : []));
   const preview = values.some((value) => value?.trim());
 
-  // Persist before the browser can navigate away. Opening a deck never overwrites an existing draft.
-  useLayoutEffect(() => {
-    if (pending) return;
-    if (!edited.current && !hasText(draft)) return;
-    edited.current = true;
-    setStorageFailed(!saveCardDraft(draftKey, draft));
-  }, [draftKey, pending, draft]);
+  // Refresh only the picker. An incoming draft must never replace an open form.
+  useEffect(() => {
+    if (!choosing) return;
+    function refresh(event: StorageEvent) {
+      if (event.key === null || isDeckDraft(draftKey, event.key)) setPending(listCardDrafts(draftKey));
+    }
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [choosing, draftKey]);
 
-  function resumeDraft() {
-    if (!pending) return;
-    setDraft(pending);
-    setPending(undefined);
+  useLayoutEffect(() => {
+    if (!choosing) setStorageFailed(!writer.write(draft));
+  }, [writer, choosing, draft]);
+
+  function resumeDraft(entry: SavedDraft) {
+    writer.resume(entry);
+    setDraft(entry.draft);
+    setPending([]);
+  }
+
+  function discard(entry: SavedDraft) {
+    try {
+      discardDraft(entry);
+      setDeleting(undefined);
+      setPending(listCardDrafts(draftKey));
+    } catch {
+      setStorageFailed(true);
+    }
   }
 
   const [savedCount, setSavedCount] = useState(0);
@@ -96,7 +117,7 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
     if (!drafts.length || !(await onCreate(deck.id, drafts, keepOpen))) return;
     const remaining = afterSave(draft);
     if (!keepOpen) {
-      if (!bulk || !excel) saveCardDraft(draftKey, remaining);
+      if (!bulk || !excel) writer.write(remaining);
       return;
     }
     setDraft(remaining);
@@ -111,23 +132,49 @@ function CardEditor({ decks, deckId, setDeckId, draftKey, saving, onClose, onCre
       onChange={setDeckId}
     />
   );
-  if (pending) {
-    const previewText = (pending.bulk && pending.input.trim()) || pending.values.find(value => value.trim())
-      || pending.explanation || pending.input;
+  if (choosing) {
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium' });
     return (
       <Modal title={t('cards.add')} onClose={onClose}>
         <div className="sheet-form">
           {deckPicker}
           <section className="draft-prompt">
             <strong>{t('cards.draftFound')}</strong>
-            <p dir="auto">{previewText.slice(0, 100)}</p>
-            <button type="button" className="big-primary" onClick={resumeDraft}>
-              {t('cards.resumeDraft')} <ArrowRight size={18} />
+            <button type="button" className="draft-new" onClick={() => setPending([])}>
+              {t('cards.newDraft')}
             </button>
-            <button type="button" className="restart-free" onClick={() => {
-              setStorageFailed(!saveCardDraft(draftKey));
-              setPending(undefined);
-            }}>{t('cards.discardDraft')}</button>
+            {storageFailed && <p role="alert">{t('cards.draftFailed')}</p>}
+            {pending.map(entry => {
+              const { kind, values, input, explanation, bulk } = entry.draft;
+              const previewText = (bulk && input.trim()) || values.find(value => value.trim()) || explanation || input;
+              return (
+                <div className="draft-item" key={entry.key}>
+                  <small>
+                    {t(cardFields[kind].label)}{bulk && ' · ' + t('import.bulk')}
+                    {entry.updatedAt && <time dateTime={new Date(entry.updatedAt).toISOString()}>{date.format(entry.updatedAt)}</time>}
+                  </small>
+                  <p dir="auto">{previewText.slice(0, 100)}</p>
+                  {deleting?.key === entry.key && deleting.raw === entry.raw ? (
+                    <>
+                      <strong>{t('cards.confirmDiscard')}</strong>
+                      <div className="draft-actions">
+                        <button type="button" className="draft-new" onClick={() => setDeleting(undefined)}>{t('common.cancel')}</button>
+                        <button type="button" className="draft-discard" onClick={() => discard(entry)}>{t('common.delete')}</button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="draft-actions">
+                      <button type="button" className="big-primary" onClick={() => resumeDraft(entry)}>
+                        {t('cards.resumeDraft')} <ArrowRight size={16} />
+                      </button>
+                      <button type="button" className="draft-discard" onClick={() => setDeleting(entry)}>
+                        {t('cards.deleteDraft')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </section>
         </div>
       </Modal>

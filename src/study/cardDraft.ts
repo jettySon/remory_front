@@ -1,3 +1,4 @@
+import { newStudyId } from './review';
 import type { CardKind } from '../types';
 import { cardFields } from './cards';
 
@@ -70,29 +71,86 @@ function validFields(fields: KindInput) {
     && typeof fields.explanation === 'string' && typeof fields.input === 'string';
 }
 
-export function readCardDraft(key: string): CardInput | undefined {
+export type SavedDraft = {
+  key: string;
+  raw: string;
+  draft: CardInput;
+  updatedAt?: number;
+};
+
+function readEntry(key: string): SavedDraft | undefined {
   try {
-    const draft: CardInput = JSON.parse(localStorage.getItem(key) ?? 'null');
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const draft: CardInput & { updatedAt?: number } = JSON.parse(raw);
     if (!validFields(draft) || typeof draft.kind !== 'string' || !Object.hasOwn(cardFields, draft.kind)
       || typeof draft.bulk !== 'boolean') return;
     if (draft.alternatives && !Object.entries(draft.alternatives).every(([key, value]) =>
       key !== draft.kind && Object.hasOwn(cardFields, key) && validFields(value))) return;
-    if (hasText(draft)) return resumableInput(draft);
+    const updatedAt = typeof draft.updatedAt === 'number' && Number.isFinite(new Date(draft.updatedAt).getTime())
+      ? draft.updatedAt : undefined;
+    if (hasText(draft)) return { key, raw, updatedAt, draft: resumableInput(draft) };
   } catch { /* An unreadable draft must not block card creation. */ }
 }
 
-export function saveCardDraft(key: string, draft?: CardInput) {
+// Older versions wrote a single draft directly to the deck key.
+export const isDeckDraft = (deckKey: string, key: string) =>
+  key === deckKey || key.startsWith(deckKey + ':draft:');
+
+export function listCardDrafts(deckKey: string): SavedDraft[] {
   try {
-    if (draft && hasText(draft)) {
-      // Filling a later field first leaves holes, serialized as null by JSON.
-      localStorage.setItem(key, JSON.stringify(draft, (_, value) => value === undefined ? '' : value));
-    } else {
-      localStorage.removeItem(key);
-    }
-    return true;
+    return Object.keys(localStorage)
+      .filter(key => isDeckDraft(deckKey, key))
+      .map(readEntry)
+      .filter((entry): entry is SavedDraft => Boolean(entry))
+      .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   } catch {
-    return false;
+    return [];
   }
+}
+
+export function discardDraft(entry: SavedDraft) {
+  // A different tab may still be typing in the original editor.
+  if (localStorage.getItem(entry.key) === entry.raw) localStorage.removeItem(entry.key);
+}
+
+// Each mounted editor writes to its own key, even when two tabs resume the same draft.
+// Do not retire the previous entry until the replacement has been written successfully.
+export function createDraftWriter(deckKey: string) {
+  let key: string | undefined;
+  let previous: SavedDraft | undefined;
+  return {
+    resume(entry: SavedDraft) { previous = entry; },
+    write(draft: CardInput) {
+      if (draft === previous?.draft) return true;
+      try {
+        if (hasText(draft)) {
+          key ??= deckKey + ':draft:' + newStudyId();
+          const updatedAt = Date.now();
+          // Filling a later field first leaves holes, serialized as null by JSON.
+          const raw = JSON.stringify({ ...draft, updatedAt }, (_, value) => value === undefined ? '' : value);
+          localStorage.setItem(key, raw);
+          if (previous && previous.key !== key) discardDraft(previous);
+          previous = { key, raw, draft, updatedAt };
+        } else if (previous) {
+          discardDraft(previous);
+          previous = undefined;
+          key = undefined;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+export function removeDeckDrafts(deckKey: string) {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (isDeckDraft(deckKey, key)) localStorage.removeItem(key);
+    }
+  } catch { /* Storage may be disabled. */ }
 }
 
 export function removeAccountDrafts(accountId: string) {

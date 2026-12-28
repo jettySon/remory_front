@@ -3,11 +3,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '../src/i18n/LanguageProvider';
 import { CreateCardModal } from '../src/components/dialogs/CreateCardModal';
-import { cardDraftKey, readCardDraft, removeAccountDrafts } from '../src/study/cardDraft';
+import { cardDraftKey, createDraftWriter, listCardDrafts, removeAccountDrafts, removeDeckDrafts } from '../src/study/cardDraft';
 import type { Deck } from '../src/types';
 
 const decks: Deck[] = ['a', 'b'].map(id => ({ id, title: id, icon: 'language', theme: 'peach', subtitle: '' }));
 const create = vi.fn();
+const readCardDraft = (key: string) => listCardDrafts(key)[0]?.draft;
 let root: Root;
 let node: HTMLDivElement;
 
@@ -67,7 +68,7 @@ it('keeps paste and manual content separate through import and discard', async (
   expect(inputs()[0].value).toBe('gate\t탑승구');
   await click('1장 등록하기'); await open(); await click('이어서 작성하기');
   expect(inputs()[0].value).toBe('fare');
-  await open(); await click('초안 버리고 새로 작성하기');
+  await open(); await click('초안 삭제'); await click('삭제');
   expect(inputs()[0].value).toBe('');
   expect(readCardDraft(cardDraftKey('a'))).toBeUndefined();
 });
@@ -131,4 +132,51 @@ it('does not reinterpret an example as a distractor or reuse pasted columns betw
   await changeKind('단어와 예문');
   expect(inputs().every(el => !el.value)).toBe(true);
   await click('일괄 등록'); expect(inputs()[0].value).toBe('gate\t탑승구\tGo to the gate.');
+});
+
+const note = (front: string) => ({ kind: 'word' as const, values: [front, '뜻'], input: '', explanation: '', bulk: false });
+
+it('saves only the submitted tab, then lets the user keep or delete an individual draft', async () => {
+  const deck = cardDraftKey('a');
+  await open(); await type(0, 'agreement'); await type(1, '합의');
+  const other = createDraftWriter(deck);
+  other.write(note('contract'));
+  expect(listCardDrafts(deck)).toHaveLength(2);
+  await click('카드 저장');
+  expect(listCardDrafts(deck).map(item => item.draft.values[0])).toEqual(['contract']);
+  await open(); await click('초안 남기고 새로 작성하기'); await type(0, 'new');
+  await open();
+  expect(node.querySelectorAll('.draft-item')).toHaveLength(2);
+  const entry = [...node.querySelectorAll('.draft-item')].find(item => item.textContent?.includes('new'))!;
+  await act(async () => entry.querySelector<HTMLButtonElement>('.draft-discard')!.click());
+  await click('취소'); expect(listCardDrafts(deck)).toHaveLength(2);
+  await act(async () => entry.querySelector<HTMLButtonElement>('.draft-discard')!.click());
+  await click('삭제'); await click('이어서 작성하기');
+  expect(inputs()[0].value).toBe('contract');
+});
+
+it('forks simultaneous edits of a legacy draft and cleans only the deleted deck', () => {
+  const key = cardDraftKey('a');
+  localStorage.setItem(key, JSON.stringify(note('old')));
+  const original = listCardDrafts(key)[0];
+  const first = createDraftWriter(key), second = createDraftWriter(key);
+  first.resume(original); second.resume(original);
+  first.write(note('first')); second.write(note('second'));
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(listCardDrafts(key).map(item => item.draft.values[0]).sort()).toEqual(['first', 'second']);
+  first.write({ ...note(''), values: [] });
+  expect(listCardDrafts(key).map(item => item.draft.values[0])).toEqual(['second']);
+  createDraftWriter(cardDraftKey('ab')).write(note('unrelated'));
+  removeDeckDrafts(key);
+  expect(listCardDrafts(key)).toHaveLength(0);
+  expect(listCardDrafts(cardDraftKey('ab'))).toHaveLength(1);
+});
+
+it('does not let a stale save remove a newer edit from the original tab', () => {
+  const key = cardDraftKey('a');
+  const first = createDraftWriter(key), second = createDraftWriter(key);
+  first.write(note('contract')); second.resume(listCardDrafts(key)[0]);
+  first.write(note('newer edit'));
+  second.write({ ...note(''), values: [] });
+  expect(readCardDraft(key)?.values[0]).toBe('newer edit');
 });

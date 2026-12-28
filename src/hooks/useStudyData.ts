@@ -27,7 +27,7 @@ import {
   type StudyLibrary,
 } from '../api/study';
 import { isStudyLog, newGuestStudy, readGuestStudy, writeGuestStudy, type GuestImportPreference } from '../study/guestData';
-import { cardDraftKey, draftPrefix, removeAccountDrafts, saveCardDraft } from '../study/cardDraft';
+import { cardDraftKey, draftPrefix, removeAccountDrafts, removeDeckDrafts } from '../study/cardDraft';
 import { progressKeyFor, progressPrefix, storeProgress } from '../study/reviewProgress';
 import { newStudyId } from '../study/review';
 import { nextReviewAt } from '../study/reviewScheduler';
@@ -422,7 +422,7 @@ export function useStudyData() {
         };
       },
     );
-    if (saved) saveCardDraft(cardDraftKey(deckId, connection?.session.account.id));
+    if (saved) removeDeckDrafts(cardDraftKey(deckId, connection?.session.account.id));
     if (saved && connection) setActivityVersion((value) => value + 1);
     return saved;
   }

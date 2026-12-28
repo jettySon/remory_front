@@ -1817,4 +1817,12 @@ a.settings-option { text-decoration: none; }
 
 .draft-prompt { display: grid; gap: 10px; padding-top: 6px; }
 .draft-prompt strong { font-size: 16px; color: var(--ink); }
-.draft-prompt p { color: var(--accent); background: #a982d51c; padding: 14px; border-radius: 14px; overflow-wrap: anywhere; white-space: pre-line; margin: 0 0 6px; }
+.draft-new, .draft-discard { min-height: 44px; border-radius: 14px; color: var(--accent); background: transparent; font-weight: 700; font-size: 13px; padding: 8px 12px; }
+.draft-new { background: #a982d51c; }
+.draft-item { display: grid; gap: 10px; padding: 15px; border: 1px solid #ac88cf55; border-radius: 18px; min-width: 0; }
+.draft-item small { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; color: var(--accent); font-size: 12px; }
+.draft-item p { margin: 0; font-size: 15px; font-weight: 650; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.draft-actions { display: flex; align-items: center; gap: 6px; }
+.draft-actions .big-primary { flex: 1; min-height: 44px; font-size: 13px; padding: 8px 12px; }
+.draft-discard { max-width: 42%; }
+.draft-discard:hover, .draft-new:hover { background: #a982d52a; }
